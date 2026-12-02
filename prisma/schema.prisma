@@ -1,0 +1,595 @@
+// Nexora Technologies Employee Portal: data model.
+// Designed so that HR/IT systems (HRMS, payroll, ITSM, SSO) can replace the seeded data later: every entity has a stable id and an optional `externalId`.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum RoleKey {
+  EMPLOYEE
+  MANAGER
+  HR_ADMIN
+  IT_ADMIN
+  SUPER_ADMIN
+}
+
+enum EmploymentStatus {
+  ACTIVE
+  ON_NOTICE
+  INACTIVE
+}
+
+enum RequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+enum WorkStatus {
+  OPEN
+  IN_PROGRESS
+  ON_HOLD
+  RESOLVED
+  CLOSED
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum AttendanceKind {
+  PRESENT
+  WFH
+  LEAVE
+  HOLIDAY
+  ABSENT
+  HALF_DAY
+}
+
+enum HRRequestCategory {
+  HR
+  PAYROLL
+  BENEFITS
+  REIMBURSEMENT
+  TRAVEL
+  GENERAL
+}
+
+enum TicketCategory {
+  LAPTOP
+  SOFTWARE
+  NETWORK
+  ACCESS
+  HARDWARE
+  OTHER
+}
+
+enum AssetStatus {
+  IN_STOCK
+  ASSIGNED
+  REPAIR
+  RETIRED
+}
+
+model Role {
+  id          String           @id @default(cuid())
+  key         RoleKey          @unique
+  name        String
+  description String           @default("")
+  users       UserRole[]
+  permissions RolePermission[]
+}
+
+model Permission {
+  id    String           @id @default(cuid())
+  key   String           @unique
+  label String
+  roles RolePermission[]
+}
+
+model RolePermission {
+  roleId       String
+  permissionId String
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+}
+
+model User {
+  id               String           @id @default(cuid())
+  externalId       String?          @unique
+  email            String           @unique
+  passwordHash     String
+  name             String
+  status           EmploymentStatus @default(ACTIVE)
+  onboarded        Boolean          @default(true)
+  lastLoginAt      DateTime?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+  profile          EmployeeProfile?
+  roles            UserRole[]
+  leaveBalances    LeaveBalance[]
+  leaveRequests    LeaveRequest[]   @relation("LeaveApplicant")
+  leaveApprovals   LeaveApproval[]
+  attendance       Attendance[]
+  regularizations  RegularizationRequest[]
+  hrRequests       HRRequest[]      @relation("HRRequester")
+  hrAssigned       HRRequest[]      @relation("HRAssignee")
+  tickets          ITTicket[]       @relation("TicketRequester")
+  ticketsAssigned  ITTicket[]       @relation("TicketAssignee")
+  ticketComments   TicketComment[]
+  assetAssignments AssetAssignment[]
+  documents        Document[]
+  acknowledgements DocumentAcknowledgement[]
+  announcements    Announcement[]
+  eventRegistrations EventRegistration[]
+  payslips         Payslip[]
+  reimbursements   Reimbursement[]
+  notifications    Notification[]
+  auditLogs        AuditLog[]
+  skills           UserSkill[]
+  learningProgress LearningProgress[]
+  notificationPrefs Json            @default("{\"email\":true,\"inApp\":true,\"approvals\":true,\"announcements\":true}")
+}
+
+model UserRole {
+  userId String
+  roleId String
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role   Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, roleId])
+}
+
+model Department {
+  id        String            @id @default(cuid())
+  name      String            @unique
+  code      String            @unique
+  headId    String?
+  employees EmployeeProfile[]
+}
+
+model Designation {
+  id        String            @id @default(cuid())
+  title     String            @unique
+  level     Int               @default(1)
+  employees EmployeeProfile[]
+}
+
+model Location {
+  id        String            @id @default(cuid())
+  name      String            @unique
+  city      String
+  address   String            @default("")
+  employees EmployeeProfile[]
+  holidays  Holiday[]
+}
+
+model EmployeeProfile {
+  id            String       @id @default(cuid())
+  userId        String       @unique
+  employeeCode  String       @unique
+  phone         String       @default("")
+  personalEmail String       @default("")
+  photoUrl      String       @default("")
+  bio           String       @default("")
+  joinedOn      DateTime
+  departmentId  String
+  designationId String
+  locationId    String
+  managerId     String?
+  isRemote      Boolean      @default(false)
+  emergencyContact String    @default("")
+  showPhone     Boolean      @default(false)
+  user          User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  department    Department   @relation(fields: [departmentId], references: [id])
+  designation   Designation  @relation(fields: [designationId], references: [id])
+  location      Location     @relation(fields: [locationId], references: [id])
+  manager       EmployeeProfile?  @relation("Reporting", fields: [managerId], references: [id])
+  reports       EmployeeProfile[] @relation("Reporting")
+}
+
+model UserSkill {
+  id      String @id @default(cuid())
+  userId  String
+  skill   String
+  level   Int    @default(3)
+  user    User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, skill])
+}
+
+model LeaveType {
+  id          String         @id @default(cuid())
+  name        String         @unique
+  code        String         @unique
+  annualQuota Int
+  carryForward Boolean       @default(false)
+  requiresAttachment Boolean @default(false)
+  paid        Boolean        @default(true)
+  active      Boolean        @default(true)
+  color       String         @default("#6366f1")
+  balances    LeaveBalance[]
+  requests    LeaveRequest[]
+}
+
+model LeaveBalance {
+  id          String    @id @default(cuid())
+  userId      String
+  leaveTypeId String
+  year        Int
+  total       Float
+  used        Float     @default(0)
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  leaveType   LeaveType @relation(fields: [leaveTypeId], references: [id])
+
+  @@unique([userId, leaveTypeId, year])
+}
+
+model LeaveRequest {
+  id          String          @id @default(cuid())
+  userId      String
+  leaveTypeId String
+  startDate   DateTime
+  endDate     DateTime
+  days        Float
+  halfDay     Boolean         @default(false)
+  reason      String
+  attachmentUrl String        @default("")
+  status      RequestStatus   @default(PENDING)
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  user        User            @relation("LeaveApplicant", fields: [userId], references: [id], onDelete: Cascade)
+  leaveType   LeaveType       @relation(fields: [leaveTypeId], references: [id])
+  approvals   LeaveApproval[]
+
+  @@index([userId, status])
+}
+
+model LeaveApproval {
+  id             String        @id @default(cuid())
+  leaveRequestId String
+  approverId     String
+  decision       RequestStatus
+  comment        String        @default("")
+  decidedAt      DateTime      @default(now())
+  leaveRequest   LeaveRequest  @relation(fields: [leaveRequestId], references: [id], onDelete: Cascade)
+  approver       User          @relation(fields: [approverId], references: [id])
+}
+
+model Holiday {
+  id         String    @id @default(cuid())
+  name       String
+  date       DateTime
+  optional   Boolean   @default(false)
+  locationId String?
+  location   Location? @relation(fields: [locationId], references: [id])
+
+  @@index([date])
+}
+
+model Attendance {
+  id         String         @id @default(cuid())
+  userId     String
+  date       DateTime       @db.Date
+  checkIn    DateTime?
+  checkOut   DateTime?
+  kind       AttendanceKind @default(PRESENT)
+  note       String         @default("")
+  user       User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, date])
+}
+
+model RegularizationRequest {
+  id        String        @id @default(cuid())
+  userId    String
+  date      DateTime      @db.Date
+  checkIn   String
+  checkOut  String
+  reason    String
+  status    RequestStatus @default(PENDING)
+  decidedBy String?
+  comment   String        @default("")
+  createdAt DateTime      @default(now())
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model HRRequest {
+  id          String            @id @default(cuid())
+  code        String            @unique
+  requesterId String
+  assigneeId  String?
+  category    HRRequestCategory
+  subject     String
+  description String
+  priority    Priority          @default(MEDIUM)
+  status      WorkStatus        @default(OPEN)
+  attachmentUrl String          @default("")
+  dueAt       DateTime
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+  requester   User              @relation("HRRequester", fields: [requesterId], references: [id], onDelete: Cascade)
+  assignee    User?             @relation("HRAssignee", fields: [assigneeId], references: [id])
+  comments    TicketComment[]
+}
+
+model ITTicket {
+  id          String          @id @default(cuid())
+  code        String          @unique
+  requesterId String
+  assigneeId  String?
+  category    TicketCategory
+  subject     String
+  description String
+  priority    Priority        @default(MEDIUM)
+  status      WorkStatus      @default(OPEN)
+  attachmentUrl String        @default("")
+  dueAt       DateTime
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  requester   User            @relation("TicketRequester", fields: [requesterId], references: [id], onDelete: Cascade)
+  assignee    User?           @relation("TicketAssignee", fields: [assigneeId], references: [id])
+  comments    TicketComment[]
+}
+
+model TicketComment {
+  id         String     @id @default(cuid())
+  authorId   String
+  body       String
+  internal   Boolean    @default(false)
+  createdAt  DateTime   @default(now())
+  itTicketId String?
+  hrRequestId String?
+  author     User       @relation(fields: [authorId], references: [id])
+  itTicket   ITTicket?  @relation(fields: [itTicketId], references: [id], onDelete: Cascade)
+  hrRequest  HRRequest? @relation(fields: [hrRequestId], references: [id], onDelete: Cascade)
+}
+
+model Asset {
+  id          String            @id @default(cuid())
+  tag         String            @unique
+  name        String
+  type        String
+  serial      String            @default("")
+  status      AssetStatus       @default(IN_STOCK)
+  purchasedOn DateTime
+  warrantyEnds DateTime
+  assignments AssetAssignment[]
+}
+
+model AssetAssignment {
+  id         String    @id @default(cuid())
+  assetId    String
+  userId     String
+  assignedOn DateTime  @default(now())
+  returnedOn DateTime?
+  requested  Boolean   @default(false)
+  status     RequestStatus @default(APPROVED)
+  asset      Asset     @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model KnowledgeArticle {
+  id        String   @id @default(cuid())
+  title     String
+  body      String
+  category  TicketCategory
+  views     Int      @default(0)
+  helpful   Int      @default(0)
+  updatedAt DateTime @default(now())
+}
+
+model DocumentCategory {
+  id        String     @id @default(cuid())
+  name      String     @unique
+  slug      String     @unique
+  documents Document[]
+}
+
+model Document {
+  id          String                    @id @default(cuid())
+  title       String
+  description String                    @default("")
+  categoryId  String
+  tags        String[]
+  version     Int                       @default(1)
+  fileUrl     String                    @default("")
+  fileName    String                    @default("")
+  fileSize    Int                       @default(0)
+  mandatory   Boolean                   @default(false)
+  audience    RoleKey[]
+  uploadedById String
+  createdAt   DateTime                  @default(now())
+  updatedAt   DateTime                  @updatedAt
+  content     String                    @default("")
+  category    DocumentCategory          @relation(fields: [categoryId], references: [id])
+  uploadedBy  User                      @relation(fields: [uploadedById], references: [id])
+  acknowledgements DocumentAcknowledgement[]
+  versions    DocumentVersion[]
+}
+
+model DocumentVersion {
+  id         String   @id @default(cuid())
+  documentId String
+  version    Int
+  note       String   @default("")
+  createdAt  DateTime @default(now())
+  document   Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+}
+
+model DocumentAcknowledgement {
+  id         String   @id @default(cuid())
+  documentId String
+  userId     String
+  version    Int
+  at         DateTime @default(now())
+  document   Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([documentId, userId, version])
+}
+
+model Announcement {
+  id          String    @id @default(cuid())
+  title       String
+  body        String
+  imageUrl    String    @default("")
+  pinned      Boolean   @default(false)
+  featured    Boolean   @default(false)
+  audience    RoleKey[]
+  departmentIds String[]
+  publishAt   DateTime  @default(now())
+  expiresAt   DateTime?
+  authorId    String
+  createdAt   DateTime  @default(now())
+  author      User      @relation(fields: [authorId], references: [id])
+}
+
+model Event {
+  id          String              @id @default(cuid())
+  title       String
+  description String              @default("")
+  startsAt    DateTime
+  endsAt      DateTime
+  location    String              @default("")
+  optional    Boolean             @default(true)
+  capacity    Int                 @default(0)
+  registrations EventRegistration[]
+}
+
+model EventRegistration {
+  id      String   @id @default(cuid())
+  eventId String
+  userId  String
+  at      DateTime @default(now())
+  event   Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, userId])
+}
+
+model Payslip {
+  id         String   @id @default(cuid())
+  userId     String
+  month      Int
+  year       Int
+  basic      Float
+  hra        Float
+  allowances Float
+  bonus      Float    @default(0)
+  pf         Float
+  tax        Float
+  otherDeductions Float @default(0)
+  netPay     Float
+  paidOn     DateTime
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, month, year])
+}
+
+model Benefit {
+  id          String   @id @default(cuid())
+  name        String
+  kind        String
+  description String
+  coverage    String   @default("")
+  provider    String   @default("")
+  active      Boolean  @default(true)
+}
+
+model Reimbursement {
+  id          String        @id @default(cuid())
+  userId      String
+  title       String
+  category    String
+  amount      Float
+  status      RequestStatus @default(PENDING)
+  submittedOn DateTime      @default(now())
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model LearningResource {
+  id          String             @id @default(cuid())
+  title       String
+  provider    String
+  kind        String
+  durationHrs Float
+  level       String
+  url         String             @default("")
+  description String             @default("")
+  progress    LearningProgress[]
+}
+
+model LearningProgress {
+  id         String           @id @default(cuid())
+  userId     String
+  resourceId String
+  percent    Int              @default(0)
+  user       User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  resource   LearningResource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, resourceId])
+}
+
+model JobOpening {
+  id          String   @id @default(cuid())
+  title       String
+  department  String
+  location    String
+  level       String
+  description String
+  postedOn    DateTime @default(now())
+  open        Boolean  @default(true)
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  title     String
+  body      String   @default("")
+  href      String   @default("")
+  kind      String   @default("info")
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, read])
+}
+
+model Faq {
+  id       String @id @default(cuid())
+  question String
+  answer   String
+  category String
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  actorId   String?
+  action    String
+  entity    String
+  entityId  String   @default("")
+  detail    String   @default("")
+  ip        String   @default("")
+  createdAt DateTime @default(now())
+  actor     User?    @relation(fields: [actorId], references: [id])
+
+  @@index([createdAt])
+}
+
+model SystemSetting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}
