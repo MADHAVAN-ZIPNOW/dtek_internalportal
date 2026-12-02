@@ -1,4 +1,4 @@
-import { LayoutDashboard, Users, CalendarDays, Clock, LifeBuoy, FileText, Megaphone, CalendarCheck, Wallet, GraduationCap, UserCheck, ClipboardCheck, ShieldCheck, Settings, BarChart3, ScrollText, KeyRound, Building2, Laptop, Briefcase, BookOpen, UserCog, Network, Inbox, FileBarChart, type LucideIcon } from "lucide-react";
+import { LayoutDashboard, Users, CalendarDays, Clock, LifeBuoy, FileText, Megaphone, CalendarCheck, Wallet, GraduationCap, UserCheck, ClipboardCheck, ShieldCheck, Settings, BarChart3, ScrollText, KeyRound, Building2, Laptop, Briefcase, BookOpen, UserCog, Network, Inbox, FileBarChart, Fingerprint, type LucideIcon } from "lucide-react";
 import type { Permission } from "./rbac";
 
 export type NavItem = { href: string; label: string; icon: LucideIcon; need?: Permission };
@@ -44,6 +44,7 @@ export const NAV: NavSection[] = [
       { href: "/admin/content", label: "Content management", icon: Megaphone, need: "content.manage" },
       { href: "/admin/leave", label: "Leave policy & workflows", icon: CalendarDays, need: "hr.manage" },
       { href: "/admin/hr", label: "HR request queue", icon: Briefcase, need: "hr.manage" },
+      { href: "/admin/devices", label: "Attendance devices", icon: Fingerprint, need: "hr.manage" },
       { href: "/admin/it", label: "IT service desk", icon: Laptop, need: "it.manage" },
       { href: "/admin/roles", label: "Roles & permissions", icon: KeyRound, need: "roles.manage" },
       { href: "/admin/audit", label: "Audit log", icon: ScrollText, need: "audit.view" },

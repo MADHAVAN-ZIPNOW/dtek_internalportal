@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { SESSION_COOKIE, signSession, verifySession, cookieOptions } from "@/lib/session";
 import { can, permissionForPath } from "@/lib/rbac";
 
-const PUBLIC = ["/login", "/forgot-password", "/reset-password", "/api/auth", "/_next", "/favicon"];
+const PUBLIC = ["/login", "/forgot-password", "/reset-password", "/api/auth", "/api/devices", "/iclock", "/_next", "/favicon"];
 
 /** Runs before every page and API call: requires a session, enforces role access to routes, and keeps an active session alive (idle timeout). */
 export async function proxy(req: NextRequest) {

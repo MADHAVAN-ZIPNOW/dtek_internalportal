@@ -42,3 +42,7 @@ next-env.d.ts
 
 !.env.example
 /uploads
+
+/prod.log
+/dev.log
+/.last-sent.json

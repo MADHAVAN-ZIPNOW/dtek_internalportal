@@ -593,3 +593,32 @@ model SystemSetting {
   value     String
   updatedAt DateTime @updatedAt
 }
+
+/// A physical attendance machine (fingerprint / face / RFID / QR). It sends punches with its own key, or by the ZKTeco "ADMS push" protocol using its serial number.
+model AttendanceDevice {
+  id         String    @id @default(cuid())
+  name       String
+  vendor     String    @default("")
+  serial     String    @unique
+  location   String    @default("")
+  keyHash    String
+  active     Boolean   @default(true)
+  lastSeenAt DateTime?
+  createdAt  DateTime  @default(now())
+  punches    Punch[]
+}
+
+/// One raw punch exactly as the machine reported it (kept for audit). The daily check-in / check-out in Attendance is derived from these.
+model Punch {
+  id           String           @id @default(cuid())
+  deviceId     String
+  employeeCode String
+  at           DateTime
+  direction    String           @default("auto")
+  userId       String?
+  createdAt    DateTime         @default(now())
+  device       AttendanceDevice @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+
+  @@unique([deviceId, employeeCode, at])
+  @@index([employeeCode, at])
+}

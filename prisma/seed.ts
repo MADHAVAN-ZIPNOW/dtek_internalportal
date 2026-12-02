@@ -77,7 +77,7 @@ PEOPLE[3]![5] = 4; // HR Business Partner reports to the CPO
 
 async function main() {
   console.log("Clearing old demo data…");
-  for (const t of ["auditLog", "notification", "learningProgress", "eventRegistration", "documentAcknowledgement", "documentVersion", "ticketComment", "assetAssignment", "leaveApproval", "regularizationRequest", "attendance", "payslip", "reimbursement", "userSkill", "leaveBalance", "leaveRequest", "hRRequest", "iTTicket", "announcement", "event", "document", "documentCategory", "asset", "knowledgeArticle", "faq", "jobOpening", "learningResource", "benefit", "holiday", "leaveType", "employeeProfile", "userRole", "rolePermission", "user", "role", "permission", "department", "designation", "location", "systemSetting"] as const) {
+  for (const t of ["punch", "attendanceDevice", "auditLog", "notification", "learningProgress", "eventRegistration", "documentAcknowledgement", "documentVersion", "ticketComment", "assetAssignment", "leaveApproval", "regularizationRequest", "attendance", "payslip", "reimbursement", "userSkill", "leaveBalance", "leaveRequest", "hRRequest", "iTTicket", "announcement", "event", "document", "documentCategory", "asset", "knowledgeArticle", "faq", "jobOpening", "learningResource", "benefit", "holiday", "leaveType", "employeeProfile", "userRole", "rolePermission", "user", "role", "permission", "department", "designation", "location", "systemSetting"] as const) {
     await (db as unknown as Record<string, { deleteMany: () => Promise<unknown> }>)[t]!.deleteMany();
   }
   const hash = await bcrypt.hash(PASSWORD, 10);
@@ -126,10 +126,10 @@ async function main() {
   // leave
   const lt = await Promise.all([
     ["Casual Leave", "CL", 12, false, false, "#6366f1"], ["Sick Leave", "SL", 10, false, true, "#ef4444"], ["Earned Leave", "EL", 15, true, false, "#10b981"],
-    ["Comp-off", "CO", 4, false, false, "#f59e0b"], ["Maternity / Paternity", "MP", 90, false, true, "#ec4899"],
+    ["Comp-off", "CO", 4, false, false, "#f59e0b"], ["Maternity / Paternity", "MP", 90, false, true, "#ec4899"], ["Work From Home", "WFH", 0, false, false, "#0ea5e9"],
   ].map(([name, code, annualQuota, carryForward, requiresAttachment, color]) => db.leaveType.create({ data: { name: name as string, code: code as string, annualQuota: annualQuota as number, carryForward: carryForward as boolean, requiresAttachment: requiresAttachment as boolean, color: color as string } })));
   const year = new Date().getFullYear();
-  for (const u of users) for (const t of lt) { if (t.code === "MP") continue; await db.leaveBalance.create({ data: { userId: u.id, leaveTypeId: t.id, year, total: t.annualQuota, used: Math.min(t.annualQuota, int(0, Math.ceil(t.annualQuota / 2))) } }); }
+  for (const u of users) for (const t of lt) { if (t.code === "MP" || t.code === "WFH") continue; await db.leaveBalance.create({ data: { userId: u.id, leaveTypeId: t.id, year, total: t.annualQuota, used: Math.min(t.annualQuota, int(0, Math.ceil(t.annualQuota / 2))) } }); }
 
   const holidays2026: [string, string, boolean][] = [["New Year's Day", "2026-01-01", false], ["Pongal", "2026-01-14", false], ["Republic Day", "2026-01-26", false], ["Holi", "2026-03-04", true], ["Ugadi", "2026-03-19", false], ["Good Friday", "2026-04-03", true], ["Tamil New Year", "2026-04-14", false], ["May Day", "2026-05-01", false], ["Bakrid", "2026-05-27", true], ["Independence Day", "2026-08-15", false], ["Vinayaka Chaturthi", "2026-09-14", false], ["Gandhi Jayanti", "2026-10-02", false], ["Ayudha Pooja", "2026-10-19", false], ["Deepavali", "2026-11-08", false], ["Christmas", "2026-12-25", false]];
   for (const [name, date, optional] of holidays2026) await db.holiday.create({ data: { name, date: new Date(date + "T00:00:00"), optional } });
@@ -139,8 +139,8 @@ async function main() {
   let leaveCount = 0;
   for (const u of employees) {
     for (let k = 0; k < (u.idx < 14 ? 3 : int(0, 2)); k++) {
-      const start = day(int(-70, 40)); const days = int(1, 4); const end = new Date(start); end.setDate(end.getDate() + days - 1);
-      const status = pick(statuses); const type = pick(lt.filter((t) => t.code !== "MP"));
+      const status0 = pick(statuses); const start = status0 === "PENDING" ? day(int(2, 40)) : day(int(-70, 20)); const days = int(1, 4); const end = new Date(start); end.setDate(end.getDate() + days - 1);
+      const status = status0; const type = pick(lt.filter((t) => t.code !== "MP" && t.code !== "WFH"));
       const lr = await db.leaveRequest.create({ data: { userId: u.id, leaveTypeId: type.id, startDate: start, endDate: end, days, reason: pick(["Family function", "Medical appointment", "Short trip", "Personal work", "Festival travel", "Rest and recharge"]), status } });
       const mgr = PEOPLE[u.idx]?.[5] ?? -1;
       if (status !== "PENDING" && mgr >= 0) await db.leaveApproval.create({ data: { leaveRequestId: lr.id, approverId: users[mgr]!.id, decision: status, comment: status === "APPROVED" ? "Approved. Enjoy!" : "Team is short staffed that week, please pick another date." } });
