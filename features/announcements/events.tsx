@@ -1,7 +1,7 @@
 "use client";
 import * as React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CalendarCheck, CheckCircle2, ChevronLeft, ChevronRight, Clock, MapPin, Users } from "lucide-react";
+import { CalendarCheck, CheckCircle2, ChevronLeft, ChevronRight, Clock, MapPin, User, Users } from "lucide-react";
 import { toast } from "sonner";
 import { addMonths, eachDayOfInterval, endOfMonth, endOfWeek, format, isSameDay, isSameMonth, startOfMonth, startOfWeek } from "date-fns";
 import { api } from "@/lib/client";
@@ -10,7 +10,7 @@ import { Badge, Button, Card, CardHeader, Drawer, EmptyState, ErrorState, PageHe
 
 export type EventItem = {
   id: string; title: string; description: string; startsAt: string; endsAt: string; location: string; optional: boolean; capacity: number;
-  registrations: number; registered: boolean; full: boolean;
+  registrations: number; registered: boolean; full: boolean; createdBy: string | null;
 };
 const time = (d: string) => format(new Date(d), "hh:mm a");
 
@@ -74,7 +74,7 @@ export function Events() {
                     <span className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-xl bg-brand-soft text-brand"><span className="text-[10px] font-semibold uppercase">{format(new Date(e.startsAt), "MMM")}</span><span className="text-base font-semibold leading-none">{format(new Date(e.startsAt), "d")}</span></span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-medium text-ink">{e.title}</span>
-                      <span className="block text-xs text-muted">{time(e.startsAt)}{e.location ? ` · ${e.location}` : ""}</span>
+                      <span className="block text-xs text-muted">{time(e.startsAt)}{e.location ? ` · ${e.location}` : ""}{e.createdBy ? ` · by ${e.createdBy}` : ""}</span>
                       <span className="mt-1 flex flex-wrap gap-1.5">{e.optional ? (e.registered ? <Badge tone="green">You&apos;re going</Badge> : e.full ? <Badge tone="red">Full</Badge> : <Badge>Optional</Badge>) : <Badge tone="amber">Mandatory</Badge>}</span>
                     </span>
                   </button>
@@ -110,6 +110,7 @@ function EventDrawer({ ev, onClose, onChanged }: { ev: EventItem | null; onClose
           {ev.optional && <div className="flex gap-3"><Users className="mt-0.5 h-4 w-4 text-muted" aria-hidden /><div><dt className="sr-only">Attendance</dt><dd className="text-ink">{ev.registrations} registered{ev.capacity > 0 ? ` of ${ev.capacity} places` : ""}</dd></div></div>}
         </dl>
         {ev.optional && ev.capacity > 0 && <div className="h-2 overflow-hidden rounded-full bg-surface2" role="progressbar" aria-label="Places taken" aria-valuenow={ev.registrations} aria-valuemin={0} aria-valuemax={ev.capacity}><div className={cn("h-full rounded-full", ev.full ? "bg-bad" : "bg-brand")} style={{ width: `${Math.min(100, (ev.registrations / ev.capacity) * 100)}%` }} /></div>}
+        <p className="flex items-center gap-2 text-sm text-muted"><User className="h-4 w-4" aria-hidden />Created by <b className="text-ink">{ev.createdBy ?? "HR"}</b></p>
         {ev.description && <p className="whitespace-pre-line text-sm leading-relaxed text-ink/90">{ev.description}</p>}
         {!ev.optional && <p className="rounded-lg bg-amber-500/10 px-3 py-2 text-sm text-warn">This event is mandatory for everyone, so there is no registration. Please add it to your calendar.</p>}
       </div>

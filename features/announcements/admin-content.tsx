@@ -176,6 +176,7 @@ function EventsAdmin() {
         empty={{ title: "No events", action: <Button onClick={() => setEdit("new")}><Plus className="h-4 w-4" />New event</Button> }}
         columns={[
           { key: "title", header: "Event", sortValue: (r) => r.title, cell: (r) => <div><p className="font-medium text-ink">{r.title}</p><p className="text-xs text-muted">{r.location || "No location"}</p></div>, csv: (r) => r.title },
+          { key: "createdBy", header: "Created by", sortValue: (r) => r.createdBy ?? "", cell: (r) => r.createdBy ?? <span className="text-muted">Unknown</span>, csv: (r) => r.createdBy ?? "", hideOnMobile: true },
           { key: "startsAt", header: "Starts", sortValue: (r) => r.startsAt, cell: (r) => fmtDateTime(r.startsAt), csv: (r) => fmtDateTime(r.startsAt) },
           { key: "optional", header: "Type", hideOnMobile: true, cell: (r) => (r.optional ? <Badge tone="brand">Optional</Badge> : <Badge tone="amber">Mandatory</Badge>), csv: (r) => (r.optional ? "Optional" : "Mandatory") },
           { key: "registrations", header: "Registered", sortValue: (r) => r.registrations, cell: (r) => (r.optional ? `${r.registrations}${r.capacity ? ` / ${r.capacity}` : ""}` : "-"), csv: (r) => r.registrations },

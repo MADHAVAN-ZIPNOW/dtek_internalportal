@@ -1,7 +1,7 @@
 "use client";
 import * as React from "react";
 import { ArrowDown, ArrowUp, ArrowUpDown, Download, Search } from "lucide-react";
-import { Button, Card, EmptyState, ErrorState, Input, Pagination, Skeleton } from "@/components/ui";
+import { Button, Card, EmptyState, ErrorState, Input, Skeleton } from "@/components/ui";
 import { cn, toCsv } from "@/lib/utils";
 
 export type Column<T> = {
@@ -54,7 +54,7 @@ export function DataTable<T extends { id: string }>({
   }, [rows, q, fv, sort, columns, filters, searchText]);
 
   React.useEffect(() => setPage(1), [q, fv, sort]);
-  const slice = filtered.slice((page - 1) * pageSize, page * pageSize);
+  const slice = filtered;                      // the screen itself is paged (Previous / Next at the bottom), so rows are never hidden behind a second pager
   const allOnPage = slice.length > 0 && slice.every((r) => sel.has(r.id));
   const chosen = (rows ?? []).filter((r) => sel.has(r.id));
 
@@ -67,7 +67,7 @@ export function DataTable<T extends { id: string }>({
   };
 
   return (
-    <Card className="overflow-hidden">
+    <Card>
       {(searchText || filters?.length || exportName || toolbar) && (
         <div className="flex flex-wrap items-center gap-2 border-b border-line p-3">
           {searchText && (
@@ -131,7 +131,7 @@ export function DataTable<T extends { id: string }>({
           {!loading && filtered.length === 0 && <EmptyState title={empty?.title ?? "Nothing here yet"} text={rows?.length ? "No results match your search or filters." : empty?.text} action={empty?.action} />}
         </div>
       )}
-      {!error && <div className="border-t border-line px-4 pb-3"><Pagination page={page} size={pageSize} total={filtered.length} onPage={setPage} /></div>}
+      {!error && <div className="border-t border-line px-4 py-3 text-sm text-muted">{filtered.length === 0 ? "No results" : `${filtered.length} result${filtered.length === 1 ? "" : "s"}`}</div>}
     </Card>
   );
 }

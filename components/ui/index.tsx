@@ -173,9 +173,9 @@ export function Pagination({ page, size, total, onPage }: { page: number; size: 
     <div className="flex items-center justify-between gap-3 px-1 pt-3 text-sm text-muted">
       <span>{total === 0 ? "No results" : `${(page - 1) * size + 1}–${Math.min(total, page * size)} of ${total}`}</span>
       <div className="flex items-center gap-1">
-        <Button variant="secondary" size="icon" aria-label="Previous page" disabled={page <= 1} onClick={() => onPage(page - 1)}><ChevronLeft className="h-4 w-4" /></Button>
+        <Button variant="secondary" size="icon" aria-label="Newer entries" disabled={page <= 1} onClick={() => onPage(page - 1)}><ChevronLeft className="h-4 w-4" /></Button>
         <span className="px-2">Page {page} / {pages}</span>
-        <Button variant="secondary" size="icon" aria-label="Next page" disabled={page >= pages} onClick={() => onPage(page + 1)}><ChevronRight className="h-4 w-4" /></Button>
+        <Button variant="secondary" size="icon" aria-label="Older entries" disabled={page >= pages} onClick={() => onPage(page + 1)}><ChevronRight className="h-4 w-4" /></Button>
       </div>
     </div>
   );

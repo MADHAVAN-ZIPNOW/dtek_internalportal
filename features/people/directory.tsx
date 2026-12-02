@@ -3,12 +3,12 @@ import * as React from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { Building2, Mail, MapPin, Phone, Search, Users, X } from "lucide-react";
-import { Avatar, Badge, Card, EmptyState, ErrorState, Input, PageHeader, Pagination, Select, Skeleton } from "@/components/ui";
+import { Avatar, Badge, Card, EmptyState, ErrorState, Input, PageHeader, Select, Skeleton } from "@/components/ui";
 import { api, qs } from "@/lib/client";
 import { type Person, errMsg, useDebounced } from "./common";
 
 type Meta = { departments: { id: string; name: string }[]; locations: { id: string; name: string }[]; designations: { id: string; title: string }[] };
-const SIZE = 12;
+const SIZE = 100;   // one screenful at a time is handled by the page strip (Previous / Next at the bottom), so the list loads in one go
 
 export function DirectoryView() {
   const [search, setSearch] = React.useState("");
@@ -83,7 +83,6 @@ export function DirectoryView() {
               </li>
             ))}
           </ul>
-          <Pagination page={page} size={SIZE} total={list.data.total} onPage={setPage} />
         </>
       )}
     </div>

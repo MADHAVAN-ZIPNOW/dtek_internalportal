@@ -188,29 +188,11 @@ function Careers() {
 }
 
 /* ---------- Performance ---------- */
-type Cycles = { cycle: string; items: { id: string; name: string; owner: string; text: string; opens: string; due: string; state: "Open" | "Upcoming" | "Closed" }[] };
 function Performance() {
-  const q = useQuery({ queryKey: ["perf"], queryFn: () => api.get<Cycles>("/api/careers/performance") });
-  if (q.isLoading) return <div className="grid gap-4 md:grid-cols-3">{[0, 1, 2].map((i) => <Card key={i} className="space-y-3 p-5"><Skeleton className="h-5 w-1/2" /><Skeleton className="h-16" /></Card>)}</div>;
-  if (q.error || !q.data) return <Card><ErrorState message={(q.error as Error)?.message ?? "Could not load review cycles."} onRetry={() => q.refetch()} /></Card>;
-  const tone = { Open: "green", Upcoming: "blue", Closed: "gray" } as const;
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-lg font-semibold text-ink">Review cycle {q.data.cycle}</h2></div>
-      <div className="grid gap-4 md:grid-cols-3">
-        {q.data.items.map((c, i) => (
-          <Card key={c.id} className="flex flex-col gap-3 p-5">
-            <div className="flex items-center justify-between"><span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-soft text-sm font-semibold text-brand">{i + 1}</span><Badge tone={tone[c.state]}>{c.state}</Badge></div>
-            <div><h3 className="font-semibold text-ink">{c.name}</h3><p className="mt-1 text-sm text-muted">{c.text}</p></div>
-            <dl className="mt-auto space-y-1 border-t border-line pt-3 text-sm"><div className="flex justify-between"><dt className="text-muted">Owner</dt><dd className="font-medium text-ink">{c.owner}</dd></div><div className="flex justify-between"><dt className="text-muted">Opens</dt><dd className="text-ink">{fmtDate(c.opens)}</dd></div><div className="flex justify-between"><dt className="text-muted">Due</dt><dd className="font-medium text-ink">{fmtDate(c.due)}</dd></div></dl>
-          </Card>
-        ))}
-      </div>
-      <Card className="flex flex-wrap items-center gap-4 p-5">
-        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-surface2 text-muted"><ExternalLink className="h-5 w-5" /></span>
-        <div className="min-w-0 flex-1"><p className="font-medium text-ink">Reviews are completed in the performance system</p><p className="text-sm text-muted">The performance system is not connected to this portal yet. These cards show the cycle timeline; submissions and ratings stay in that system until the connection is set up.</p></div>
-        <Button variant="secondary" disabled>Open performance system</Button>
-      </Card>
-    </div>
+    <Card>
+      <EmptyState icon={<ExternalLink className="h-6 w-6" />} title="Performance reviews are not connected yet"
+        text="Review cycles live in your performance system. When it is connected (Admin, System settings, Integrations), your self review, manager review and calibration steps will appear here with real dates." />
+    </Card>
   );
 }

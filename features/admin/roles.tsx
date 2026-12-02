@@ -55,7 +55,7 @@ export function RolesAdmin() {
               <Card key={r.key}>
                 <CardHeader title={<span className="flex items-center gap-2">{r.name} <Badge>{r.users.length}</Badge></span>} subtitle={r.description || undefined}
                   action={r.key !== "EMPLOYEE" && <Button size="sm" variant="secondary" onClick={() => setAdding(r.key)}><Plus className="h-4 w-4" />Add person</Button>} />
-                <ul className="mt-3 max-h-72 divide-y divide-line overflow-y-auto">
+                <ul className="mt-3 divide-y divide-line">
                   {r.users.length === 0 && <li><EmptyState title="Nobody holds this role" /></li>}
                   {r.users.map((u) => (
                     <li key={u.id} className="flex items-center justify-between gap-2 px-5 py-2.5">

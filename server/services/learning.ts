@@ -58,23 +58,3 @@ export async function expressInterest(user: SessionUser, id: string) {
   await audit(user, "career.interest", "JobOpening", id, job.title);
   return { ok: true };
 }
-
-/** Review cycle cards. Dates are derived from the current calendar year; the data itself lives in the performance system. */
-export function performanceCycles(now = new Date()) {
-  const y = now.getFullYear();
-  const mk = (id: string, name: string, owner: string, start: Date, due: Date, text: string) => {
-    const state = now > due ? "Closed" : now >= start ? "Open" : "Upcoming";
-    return { id, name, owner, text, opens: start, due, state };
-  };
-  const h2 = now.getMonth() >= 6;
-  const cycle = h2 ? `H2 ${y}` : `H1 ${y}`;
-  const s = h2 ? new Date(y, 11, 1) : new Date(y, 5, 1);
-  return {
-    cycle,
-    items: [
-      mk("self", "Self review", "You", s, new Date(s.getFullYear(), s.getMonth(), 14), "Reflect on goals, impact and growth areas for the cycle."),
-      mk("manager", "Manager review", "Your manager", new Date(s.getFullYear(), s.getMonth(), 15), new Date(s.getFullYear(), s.getMonth(), 24), "Your manager writes feedback and proposes a rating."),
-      mk("calibration", "Calibration", "HR and leadership", new Date(s.getFullYear(), s.getMonth(), 25), new Date(s.getFullYear(), s.getMonth() + 1, 5), "Ratings are aligned across teams before results are shared."),
-    ],
-  };
-}

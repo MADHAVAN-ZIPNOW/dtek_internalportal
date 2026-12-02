@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ChevronDown, Megaphone, Paperclip, Pin, Search, Sparkles } from "lucide-react";
 import { api, qs } from "@/lib/client";
 import { cn, fmtDate, timeAgo } from "@/lib/utils";
-import { Badge, Button, Card, EmptyState, ErrorState, Input, PageHeader, Pagination, Skeleton } from "@/components/ui";
+import { Badge, Button, Card, EmptyState, ErrorState, Input, PageHeader, Skeleton } from "@/components/ui";
 import { SafeText } from "@/features/documents/safe-text";
 
 export type Announcement = {
@@ -12,7 +12,7 @@ export type Announcement = {
   author: string; attachments: { name: string; url: string }[];
 };
 type Res = { items: Announcement[]; total: number; page: number; size: number };
-const SIZE = 8;
+const SIZE = 100;   // one screenful at a time is handled by the page strip (Previous / Next at the bottom), so the list loads in one go
 
 export function Announcements() {
   const [search, setSearch] = React.useState("");
@@ -59,7 +59,6 @@ export function Announcements() {
           <ul className="space-y-3">
             {(spotlight.length ? items : rest).map((a) => <Item key={a.id} a={a} open={open === a.id} onToggle={() => setOpen(open === a.id ? null : a.id)} />)}
           </ul>
-          <Pagination page={page} size={SIZE} total={list.data?.total ?? 0} onPage={setPage} />
         </div>
       )}
     </>

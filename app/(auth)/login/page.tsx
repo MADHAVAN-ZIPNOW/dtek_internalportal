@@ -6,14 +6,6 @@ import { Eye, EyeOff, ShieldCheck } from "lucide-react";
 import { Button, Field, Input } from "@/components/ui";
 import { api, ApiError } from "@/lib/client";
 
-const DEMO = [
-  { role: "Employee", email: "priya.raman@nexora.example" },
-  { role: "Manager", email: "arjun.krishnan@nexora.example" },
-  { role: "HR Admin", email: "kavya.menon@nexora.example" },
-  { role: "IT Admin", email: "vikram.shetty@nexora.example" },
-  { role: "Super Admin", email: "admin@nexora.example" },
-];
-
 function LoginForm() {
   const router = useRouter();
   const sp = useSearchParams();
@@ -62,16 +54,6 @@ function LoginForm() {
         <p className="text-center text-sm"><Link href="/forgot-password" className="font-medium text-brand hover:underline">Forgot your password?</Link></p>
       </form>
 
-      <div className="mt-8 rounded-xl border border-dashed border-line p-3">
-        <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted">Demo accounts · password <code className="rounded bg-surface2 px-1">Nexora@2026</code></p>
-        <div className="grid grid-cols-2 gap-1.5">
-          {DEMO.map((d) => (
-            <button key={d.email} type="button" onClick={() => { setEmail(d.email); setPassword("Nexora@2026"); setError(""); }} className="rounded-lg border border-line px-2.5 py-1.5 text-left text-xs hover:bg-surface2">
-              <span className="block font-medium">{d.role}</span><span className="block truncate text-muted">{d.email.split("@")[0]}</span>
-            </button>
-          ))}
-        </div>
-      </div>
     </div>
   );
 }

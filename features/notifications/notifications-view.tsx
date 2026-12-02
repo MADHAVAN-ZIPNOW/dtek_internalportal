@@ -5,14 +5,14 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Bell, CheckCheck, Mail } from "lucide-react";
 import { isToday, isYesterday } from "date-fns";
-import { Button, Card, EmptyState, ErrorState, PageHeader, Pagination, Skeleton, Tabs } from "@/components/ui";
+import { Button, Card, EmptyState, ErrorState, PageHeader, Skeleton, Tabs } from "@/components/ui";
 import { api, qs } from "@/lib/client";
 import { cn, fmtDate, timeAgo } from "@/lib/utils";
 
 type Notif = { id: string; title: string; body: string; href: string; kind: string; read: boolean; createdAt: string };
 type Prefs = { email: boolean; inApp: boolean; approvals: boolean; announcements: boolean };
 type Tab = "all" | "unread" | "preferences";
-const SIZE = 20;
+const SIZE = 100;   // one screenful at a time is handled by the page strip (Previous / Next at the bottom), so the list loads in one go
 
 const dayLabel = (iso: string) => (isToday(new Date(iso)) ? "Today" : isYesterday(new Date(iso)) ? "Yesterday" : fmtDate(iso, "EEEE, dd MMM yyyy"));
 
@@ -70,7 +70,6 @@ export function NotificationsView({ initialTab }: { initialTab: Tab }) {
                 </Card>
               </section>
             ))}
-            <Pagination page={page} size={SIZE} total={list.data?.total ?? 0} onPage={setPage} />
           </div>
         )}
       </div>

@@ -7,12 +7,12 @@ import { useUser } from "@/components/providers";
 import { can } from "@/lib/rbac";
 import { api, qs } from "@/lib/client";
 import { fmtDate } from "@/lib/utils";
-import { Badge, Button, Card, EmptyState, ErrorState, Input, PageHeader, Pagination, Select, Skeleton } from "@/components/ui";
+import { Badge, Button, Card, EmptyState, ErrorState, Input, PageHeader, Select, Skeleton } from "@/components/ui";
 import { DocumentFormModal } from "./document-admin";
 import type { DocCategory, DocItem } from "./types";
 
 type ListRes = { items: DocItem[]; total: number; page: number; size: number; categories: DocCategory[]; tags: string[] };
-const SIZE = 8;
+const SIZE = 100;   // one screenful at a time is handled by the page strip (Previous / Next at the bottom), so the list loads in one go
 
 export function DocumentLibrary() {
   const user = useUser();
@@ -107,7 +107,6 @@ export function DocumentLibrary() {
                   </li>
                 ))}
               </ul>
-              <Pagination page={page} size={SIZE} total={list.data.total} onPage={setPage} />
             </>
           )}
         </div>

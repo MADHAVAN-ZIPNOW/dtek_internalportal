@@ -104,12 +104,13 @@ export const eventInput = z.object({
   capacity: z.coerce.number().int().min(0, "Capacity cannot be negative").max(100000).default(0),
 }).refine((v) => v.endsAt > v.startsAt, { path: ["endsAt"], message: "End must be after the start" });
 
-type EventRow = Prisma.EventGetPayload<{ include: { registrations: { select: { userId: true } } } }>;
+type EventRow = Prisma.EventGetPayload<{ include: { registrations: { select: { userId: true } }; createdBy: { select: { name: true } } } }>;
 const shape = (e: EventRow, uid: string) => ({
   id: e.id, title: e.title, description: e.description, startsAt: e.startsAt, endsAt: e.endsAt, location: e.location, optional: e.optional, capacity: e.capacity,
+  createdBy: e.createdBy?.name ?? null,
   registrations: e.registrations.length, registered: e.registrations.some((r) => r.userId === uid), full: e.capacity > 0 && e.registrations.length >= e.capacity,
 });
-const regs = { registrations: { select: { userId: true } } } as const;
+const regs = { registrations: { select: { userId: true } }, createdBy: { select: { name: true } } } as const;
 
 export async function listEvents(user: SessionUser, q: URLSearchParams) {
   const where: Prisma.EventWhereInput = {};
@@ -143,7 +144,7 @@ export async function unregister(user: SessionUser, id: string) {
   return getEvent(user, id);
 }
 export async function createEvent(user: SessionUser, i: z.infer<typeof eventInput>) {
-  const e = await db.event.create({ data: i });
+  const e = await db.event.create({ data: { ...i, createdById: user.uid } });
   await audit(user, "event.create", "Event", e.id, e.title);
   return e;
 }

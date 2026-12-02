@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bell, ChevronsLeft, ChevronsRight, LogOut, Menu, Moon, Search, Sun, User as UserIcon, Settings, X } from "lucide-react";
+import { Bell, ChevronDown, ChevronsLeft, ChevronsRight, LogOut, Menu, Moon, Search, Sun, User as UserIcon, Settings, X } from "lucide-react";
 import { toast } from "sonner";
 import { NAV } from "@/lib/nav";
 import { can, ROLE_LABEL } from "@/lib/rbac";
@@ -13,6 +13,7 @@ import { api } from "@/lib/client";
 import { Avatar, Badge } from "@/components/ui";
 import { useUser } from "@/components/providers";
 import { CommandPalette } from "@/components/layout/command-palette";
+import { PagedMain } from "@/components/layout/paged-main";
 
 type Notif = { id: string; title: string; body: string; href: string; read: boolean; createdAt: string };
 
@@ -28,24 +29,29 @@ export function Brand({ compact, name = "Nexora" }: { compact?: boolean; name?: 
 function Sidebar({ collapsed, onNavigate, hidden = [] }: { collapsed: boolean; onNavigate?: () => void; hidden?: string[] }) {
   const user = useUser();
   const path = usePathname();
-  const [closed, setClosed] = React.useState<Record<string, boolean>>({});
+  const sections = NAV.map((s) => ({ ...s, items: s.items.filter((i) => (!i.need || can(user.roles, i.need)) && !hidden.includes(i.href)) })).filter((s) => s.items.length);
+  const isActive = (href: string) => (href === "/admin" ? path === "/admin" : path === href || path.startsWith(href + "/"));
+  const activeTitle = sections.find((s) => s.items.some((i) => isActive(i.href)))?.title ?? sections[0]?.title ?? null;
+  // an accordion: one section open at a time (the one you are in), so the menu always fits and never needs scrolling
+  const [picked, setPicked] = React.useState<string | null>(null);
+  React.useEffect(() => setPicked(null), [path]);
+  const openTitle = picked ?? activeTitle;
   return (
-    <nav aria-label="Main" className="flex-1 space-y-4 overflow-y-auto px-3 pb-4">
-      {NAV.map((s) => {
-        const items = s.items.filter((i) => (!i.need || can(user.roles, i.need)) && !hidden.includes(i.href));
-        if (!items.length) return null;
-        const shut = closed[s.title];
+    <nav aria-label="Main" className="flex-1 space-y-1 overflow-y-auto px-3 pb-4">
+      {sections.map((s) => {
+        const shut = !collapsed && openTitle !== s.title;
         return (
           <div key={s.title}>
             {!collapsed && (
-              <button onClick={() => setClosed({ ...closed, [s.title]: !shut })} aria-expanded={!shut} className="mb-1 flex w-full items-center justify-between px-2 text-[11px] font-semibold uppercase tracking-wider text-muted hover:text-ink">
-                {s.title}<span aria-hidden>{shut ? "+" : "–"}</span>
+              <button onClick={() => setPicked(openTitle === s.title ? "" : s.title)} aria-expanded={!shut}
+                className="flex w-full items-center justify-between rounded-md px-2 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted hover:text-ink">
+                {s.title}<ChevronDown className={cn("h-3.5 w-3.5 transition-transform", shut && "-rotate-90")} aria-hidden />
               </button>
             )}
             {!shut && (
-              <ul className="space-y-0.5">
-                {items.map((i) => {
-                  const active = i.href === "/admin" ? path === "/admin" : path === i.href || path.startsWith(i.href + "/");
+              <ul className="space-y-0.5 pb-1">
+                {s.items.map((i) => {
+                  const active = isActive(i.href);
                   return (
                     <li key={i.href}>
                       <Link href={i.href} onClick={onNavigate} title={collapsed ? i.label : undefined} aria-current={active ? "page" : undefined}
@@ -180,7 +186,7 @@ export function Shell({ children, brandName = "Nexora", hidden = [] }: { childre
   const toggle = () => { setCollapsed(!collapsed); try { localStorage.setItem("nx_collapsed", collapsed ? "0" : "1"); } catch { /* ignore */ } };
 
   return (
-    <div className="min-h-screen">
+    <div className="h-dvh overflow-hidden">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[60] focus:rounded-lg focus:bg-brand focus:px-3 focus:py-2 focus:text-white">Skip to content</a>
       <IdleGuard />
       <aside className={cn("fixed inset-y-0 left-0 z-30 hidden flex-col border-r border-line bg-surface transition-[width] duration-200 lg:flex", collapsed ? "w-[72px]" : "w-64")}>
@@ -210,7 +216,7 @@ export function Shell({ children, brandName = "Nexora", hidden = [] }: { childre
           </button>
           <div className="ml-auto flex items-center gap-1"><ThemeToggle /><Notifications /><ProfileMenu /></div>
         </header>
-        <main id="main" className="mx-auto w-full max-w-[1400px] px-4 py-6 sm:px-6 sm:py-8">{children}</main>
+        <PagedMain>{children}</PagedMain>
       </div>
       <CommandPalette open={palette} onClose={() => setPalette(false)} />
     </div>

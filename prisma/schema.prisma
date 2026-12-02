@@ -132,6 +132,7 @@ model User {
   documents        Document[]
   acknowledgements DocumentAcknowledgement[]
   announcements    Announcement[]
+  eventsCreated    Event[]          @relation("EventCreator")
   eventRegistrations EventRegistration[]
   payslips         Payslip[]
   reimbursements   Reimbursement[]
@@ -466,6 +467,8 @@ model Event {
   optional    Boolean             @default(true)
   capacity    Int                 @default(0)
   registrations EventRegistration[]
+  createdById String?
+  createdBy   User?               @relation("EventCreator", fields: [createdById], references: [id], onDelete: SetNull)
 }
 
 model EventRegistration {
