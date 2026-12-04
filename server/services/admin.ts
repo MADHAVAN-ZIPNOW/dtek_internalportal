@@ -8,10 +8,10 @@ import { can, PERMISSIONS, ROLE_PERMISSIONS, type RoleKey } from "@/lib/rbac";
 import type { SessionUser } from "@/lib/session";
 import { toCsv } from "@/lib/utils";
 
-export const ROLE_KEYS = ["EMPLOYEE", "MANAGER", "HR_ADMIN", "IT_ADMIN", "SUPER_ADMIN"] as const;
-const ROLE_NAMES: Record<RoleKey, string> = { EMPLOYEE: "Employee", MANAGER: "Manager", HR_ADMIN: "HR Admin", IT_ADMIN: "IT Admin", SUPER_ADMIN: "Super Admin" };
+export const ROLE_KEYS = ["EMPLOYEE", "MANAGER", "HR_ADMIN", "IT_ADMIN", "FINANCE_ADMIN", "SUPER_ADMIN"] as const;
+const ROLE_NAMES: Record<RoleKey, string> = { EMPLOYEE: "Employee", MANAGER: "Manager", HR_ADMIN: "HR Admin", IT_ADMIN: "IT Admin", FINANCE_ADMIN: "Finance Admin", SUPER_ADMIN: "Super Admin" };
 /** Only a Super Admin may hand out (or take away) these. */
-const PRIVILEGED: RoleKey[] = ["SUPER_ADMIN", "HR_ADMIN", "IT_ADMIN"];
+const PRIVILEGED: RoleKey[] = ["SUPER_ADMIN", "HR_ADMIN", "IT_ADMIN", "FINANCE_ADMIN"];
 const isSuper = (u: SessionUser) => u.roles.includes("SUPER_ADMIN");
 
 /* ------------------------------------------------------------------ employees */
@@ -56,7 +56,7 @@ const tempPassword = () => {
 };
 
 function assertCanGrant(actor: SessionUser, roles: RoleKey[]) {
-  if (!isSuper(actor) && roles.some((r) => PRIVILEGED.includes(r))) throw forbidden("Only a Super Admin can grant the Super Admin, HR Admin or IT Admin role.");
+  if (!isSuper(actor) && roles.some((r) => PRIVILEGED.includes(r))) throw forbidden("Only a Super Admin can grant the Super Admin, HR Admin, IT Admin or Finance Admin role.");
 }
 
 /** Walks up the reporting chain so nobody ends up reporting (directly or not) to themselves. */

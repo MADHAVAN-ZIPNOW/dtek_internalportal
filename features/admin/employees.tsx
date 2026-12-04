@@ -16,8 +16,8 @@ export type Employee = {
 };
 type Detail = Employee & { reports: { id: string; name: string; designation: string }[]; leave: { type: string; total: number; used: number }[]; history: { id: string; action: string; detail: string; at: string; actor: string }[] };
 type Org = { departments: { id: string; name: string }[]; designations: { id: string; title: string }[]; locations: { id: string; name: string }[]; people: { id: string; name: string }[] };
-const ALL_ROLES: RoleKey[] = ["EMPLOYEE", "MANAGER", "HR_ADMIN", "IT_ADMIN", "SUPER_ADMIN"];
-const PRIVILEGED: RoleKey[] = ["SUPER_ADMIN", "HR_ADMIN", "IT_ADMIN"];
+const ALL_ROLES: RoleKey[] = ["EMPLOYEE", "MANAGER", "HR_ADMIN", "IT_ADMIN", "FINANCE_ADMIN", "SUPER_ADMIN"];
+const PRIVILEGED: RoleKey[] = ["SUPER_ADMIN", "HR_ADMIN", "IT_ADMIN", "FINANCE_ADMIN"];
 
 function useOrg() {
   return useQuery({ queryKey: ["admin-org"], queryFn: () => api.get<Org>("/api/admin/org") });

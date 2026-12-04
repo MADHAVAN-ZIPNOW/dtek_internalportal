@@ -7,7 +7,9 @@ import nodemailer from "nodemailer";
  *  3. Nothing configured: the message is printed to the server log, so nothing is lost and nothing is faked.
  * MAIL_TO_OVERRIDE sends every message to one real inbox instead (handy for demos, because the demo addresses are not real mailboxes).
  */
-export type Mail = { to: string | string[]; subject: string; html: string; cc?: string | string[] };
+export type MailAttachment = { name: string; type: string; content: Buffer };
+/** `external: true` is for mail to people outside the company (e.g. an invoice to a customer): no "[Nexora Portal]" subject prefix and no portal footer. */
+export type Mail = { to: string | string[]; subject: string; html: string; cc?: string | string[]; attachments?: MailAttachment[]; external?: boolean };
 const list = (v?: string | string[]) => (Array.isArray(v) ? v : v ? [v] : []);
 
 export function mailMode(): "graph" | "smtp" | "log" {
@@ -31,22 +33,22 @@ export async function sendMail(m: Mail): Promise<boolean> {
   const to = override ? [override] : list(m.to);
   const cc = override ? [] : list(m.cc);
   if (!to.length) return false;
-  const subject = `[Nexora Portal] ${m.subject}`;
-  const html = `<div style="font-family:Segoe UI,Helvetica,Arial,sans-serif;font-size:14px;color:#0f172a;max-width:560px">${m.html}<hr style="border:none;border-top:1px solid #e4e7ef;margin:20px 0"><p style="color:#5b6478;font-size:12px">Nexora Employee Portal${override ? ` · redirected from ${list(m.to).join(", ")}` : ""}</p></div>`;
+  const subject = m.external ? m.subject : `[Nexora Portal] ${m.subject}`;
+  const html = m.external ? `<div style="font-family:Segoe UI,Helvetica,Arial,sans-serif;font-size:14px;color:#0f172a;max-width:560px">${m.html}</div>` : `<div style="font-family:Segoe UI,Helvetica,Arial,sans-serif;font-size:14px;color:#0f172a;max-width:560px">${m.html}<hr style="border:none;border-top:1px solid #e4e7ef;margin:20px 0"><p style="color:#5b6478;font-size:12px">Nexora Employee Portal${override ? ` · redirected from ${list(m.to).join(", ")}` : ""}</p></div>`;
   try {
     const mode = mailMode();
     if (mode === "graph") {
       const token = await graphToken();
       const res = await fetch(`https://graph.microsoft.com/v1.0/users/${encodeURIComponent(process.env.MAIL_FROM!)}/sendMail`, {
         method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ message: { subject, body: { contentType: "HTML", content: html }, toRecipients: to.map((a) => ({ emailAddress: { address: a } })), ccRecipients: cc.map((a) => ({ emailAddress: { address: a } })) }, saveToSentItems: false }),
+        body: JSON.stringify({ message: { subject, body: { contentType: "HTML", content: html }, toRecipients: to.map((a) => ({ emailAddress: { address: a } })), ccRecipients: cc.map((a) => ({ emailAddress: { address: a } })), attachments: (m.attachments ?? []).map((f) => ({ "@odata.type": "#microsoft.graph.fileAttachment", name: f.name, contentType: f.type, contentBytes: f.content.toString("base64") })) }, saveToSentItems: false }),
       });
       if (!res.ok) throw new Error(`Graph sendMail ${res.status}`);
       return true;
     }
     if (mode === "smtp") {
       const t = nodemailer.createTransport({ host: process.env.SMTP_HOST, port: Number(process.env.SMTP_PORT ?? 587), secure: process.env.SMTP_PORT === "465", auth: process.env.SMTP_USER ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS } : undefined });
-      await t.sendMail({ from: process.env.MAIL_FROM, to, cc, subject, html });
+      await t.sendMail({ from: process.env.MAIL_FROM, to, cc, subject, html, attachments: (m.attachments ?? []).map((f) => ({ filename: f.name, contentType: f.type, content: f.content })) });
       return true;
     }
     console.log(`[email not configured: logged only] to=${to.join(",")} subject="${subject}"`);

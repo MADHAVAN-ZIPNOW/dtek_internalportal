@@ -38,11 +38,35 @@ For local development with a full set of fake people, leave and tickets: `npm ru
 
 The repository has a `Dockerfile`. On start it applies the schema and adds what is missing (including the first Super Admin). Set `DATABASE_URL`, `AUTH_SECRET` and `APP_URL`.
 
+## Finance (admin)
+
+**Admin → Finance** is for the **Finance Admin** and **Super Admin** roles only (give someone the role under Admin → Employees). Tabs: dashboard, invoices, customers and vendors, expenses, bills, payroll cost (department totals only), budgets, GST and tax, bank and cash, reports (CSV, Excel, PDF) and the audit trail.
+
+- **AI invoice generator** (Finance → Invoices → New invoice): describe the invoice in a sentence, the server asks Claude to read it into a form, and the form opens pre-filled with missing or uncertain fields highlighted. The AI only reads. It never invents a GSTIN, address or amount (every identifier and number is checked against your own text), and all arithmetic is done in code with decimal.js. Needs `ANTHROPIC_API_KEY`; without it the form works by hand.
+- **PDF** is rendered from the same HTML as the live preview with headless Chrome (`puppeteer-core`). The Docker image installs Chromium; locally Chrome or Edge is found automatically, or set `CHROME_PATH`.
+- **Controls:** every action is on the audit trail with before and after values; nothing is hard-deleted (void or cancel with a reason); invoice, bill and expense numbers are sequential and never reused; payments, bills and claims above the approval limit need a second person (maker-checker); a Super Admin can close a period so nothing dated before it can change.
+- Set the company details, logo, bank and UPI first under Finance → Settings.
+- Demo data for a throw-away database only: `CONFIRM_DEMO=yes npm run db:seed:finance` (after `npm run db:seed` for the admin). Tests: `npm test` (GST, amount in words, reports, bank CSV).
+
 ## Scripts
 
 `npm run dev` · `npm run build` · `npm run db:push` · `npm run db:seed` · `npm run db:seed:demo` · `npm run db:wipe` · `npm run typecheck`
 
 See [`HANDOVER.md`](./HANDOVER.md) for the architecture, data model, security model and the next steps for real integrations.
+
+## Finance (admin side)
+
+**Admin → Finance** is open only to **Finance Admin** and **Super Admin** (give someone the role under Employees). It has a dashboard, invoices with an **AI invoice generator**, customers and vendors, expenses and claims, bills and payables, a payroll cost summary (department totals only, never individual pay), budgets, GST and TDS, bank and cash book with reconciliation, reports (CSV, Excel, PDF) and an audit trail. Controls: approval limit with maker-checker, period close, no hard deletes (void or cancel with a reason), and gap-free invoice numbers that are never reused.
+
+**AI invoice generator.** Type the invoice in plain words; the server asks Claude to read it into a fixed structure, then plain code re-checks every GSTIN, PAN, address and number against your own text and drops anything that is not there. The form opens pre-filled with missing or uncertain fields highlighted. All arithmetic (GST split, discount, round-off, totals, amount in words) is done in code with decimal.js, never by the AI, and totals are re-checked on save.
+
+| Variable | What it is |
+|---|---|
+| `ANTHROPIC_API_KEY` | Enables AI drafting (server side only). Without it the form still works by hand. |
+| `ANTHROPIC_MODEL` | Optional. Defaults to `claude-sonnet-5-5`. |
+| `CHROME_PATH` | Chrome / Chromium used for PDFs. The Docker image installs Chromium and sets this. Locally Chrome or Edge is found automatically. |
+
+Set the company details (logo, GSTIN, bank, UPI, accent colour, numbering prefix, approval limit) under **Finance → Settings** before the first invoice. For local development with fake finance data: `CONFIRM_DEMO=yes npm run db:seed:finance` (needs a Super Admin; never run it on a live database). Tests: `npm test` (GST, rounding, amount in words, reports and bank logic).
 
 ## Attendance machines
 

@@ -9,7 +9,7 @@ import { fmtDate } from "@/lib/utils";
 import { useUser } from "@/components/providers";
 import { Dots, type FullProfile, PageSkeleton, errMsg } from "./common";
 
-const ROLE: Record<string, string> = { EMPLOYEE: "Employee", MANAGER: "Manager", HR_ADMIN: "HR Admin", IT_ADMIN: "IT Admin", SUPER_ADMIN: "Super Admin" };
+const ROLE: Record<string, string> = { EMPLOYEE: "Employee", MANAGER: "Manager", HR_ADMIN: "HR Admin", IT_ADMIN: "IT Admin", FINANCE_ADMIN: "Finance Admin", SUPER_ADMIN: "Super Admin" };
 
 function Row({ icon, label, children }: { icon: React.ReactNode; label: string; children: React.ReactNode }) {
   return (

@@ -1,8 +1,8 @@
 /** Role-based access control: one place that says who may do what. Used by the proxy (routes), the API layer and the UI (menus). */
-export type RoleKey = "EMPLOYEE" | "MANAGER" | "HR_ADMIN" | "IT_ADMIN" | "SUPER_ADMIN";
+export type RoleKey = "EMPLOYEE" | "MANAGER" | "HR_ADMIN" | "IT_ADMIN" | "FINANCE_ADMIN" | "SUPER_ADMIN";
 
 export const ROLE_LABEL: Record<RoleKey, string> = {
-  EMPLOYEE: "Employee", MANAGER: "Manager", HR_ADMIN: "HR Admin", IT_ADMIN: "IT Admin", SUPER_ADMIN: "Super Admin",
+  EMPLOYEE: "Employee", MANAGER: "Manager", HR_ADMIN: "HR Admin", IT_ADMIN: "IT Admin", FINANCE_ADMIN: "Finance Admin", SUPER_ADMIN: "Super Admin",
 };
 
 export const PERMISSIONS = {
@@ -23,6 +23,9 @@ export const PERMISSIONS = {
   "audit.view": "View the audit log",
   "roles.manage": "Manage roles and permissions",
   "settings.manage": "Manage system settings, branding, integrations and feature flags",
+  "finance.view": "View the Finance module (dashboard, invoices, bills, reports)",
+  "finance.manage": "Create and edit invoices, bills, expenses, budgets and bank entries",
+  "finance.approve": "Approve payments, bills and expense claims; close periods",
 } as const;
 export type Permission = keyof typeof PERMISSIONS;
 
@@ -32,6 +35,7 @@ export const ROLE_PERMISSIONS: Record<RoleKey, Permission[]> = {
   MANAGER: [...base, "team.view", "approvals.decide"],
   HR_ADMIN: [...base, "team.view", "approvals.decide", "hr.manage", "content.manage", "employees.manage", "reports.view", "audit.view"],
   IT_ADMIN: [...base, "team.view", "it.manage", "reports.view"],
+  FINANCE_ADMIN: [...base, "finance.view", "finance.manage", "finance.approve"],
   SUPER_ADMIN: Object.keys(PERMISSIONS) as Permission[],
 };
 
@@ -53,6 +57,8 @@ export const ROUTE_RULES: { prefix: string; need: Permission }[] = [
   { prefix: "/admin/hr", need: "hr.manage" },
   { prefix: "/admin/devices", need: "hr.manage" },
   { prefix: "/admin/it", need: "it.manage" },
+  { prefix: "/admin/finance", need: "finance.view" },
+  { prefix: "/api/admin/finance", need: "finance.view" },
   { prefix: "/admin/reports", need: "reports.view" },
   { prefix: "/admin", need: "reports.view" },
   { prefix: "/team", need: "team.view" },

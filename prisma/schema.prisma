@@ -15,6 +15,7 @@ enum RoleKey {
   MANAGER
   HR_ADMIN
   IT_ADMIN
+  FINANCE_ADMIN
   SUPER_ADMIN
 }
 
@@ -138,6 +139,7 @@ model User {
   reimbursements   Reimbursement[]
   notifications    Notification[]
   auditLogs        AuditLog[]
+  expenseClaims    Expense[]        @relation("ExpenseClaimant")
   skills           UserSkill[]
   learningProgress LearningProgress[]
   notificationPrefs Json            @default("{\"email\":true,\"inApp\":true,\"approvals\":true,\"announcements\":true}")
@@ -585,10 +587,13 @@ model AuditLog {
   entityId  String   @default("")
   detail    String   @default("")
   ip        String   @default("")
+  /// Structured before/after values for finance records.
+  meta      Json?
   createdAt DateTime @default(now())
   actor     User?    @relation(fields: [actorId], references: [id])
 
   @@index([createdAt])
+  @@index([entity, entityId])
 }
 
 model SystemSetting {
@@ -624,4 +629,430 @@ model Punch {
 
   @@unique([deviceId, employeeCode, at])
   @@index([employeeCode, at])
+}
+
+
+// =====================================================================================================================
+// Finance module (admin side). Money is Decimal(14,2) and ALL arithmetic is done in code with decimal.js, never by the AI.
+// Nothing is ever hard-deleted: records are voided / cancelled with a reason. Numbers come from NumberSeries and are never reused.
+// =====================================================================================================================
+
+enum InvoiceStatus {
+  DRAFT
+  SENT
+  VIEWED
+  PARTIALLY_PAID
+  PAID
+  CANCELLED
+}
+
+enum PaymentDirection {
+  IN
+  OUT
+}
+
+enum PaymentStatus {
+  PENDING_APPROVAL
+  POSTED
+  REJECTED
+  VOID
+}
+
+enum ClaimStatus {
+  DRAFT
+  SUBMITTED
+  APPROVED
+  REJECTED
+  PAID
+  VOID
+}
+
+enum BillStatus {
+  DRAFT
+  PENDING_APPROVAL
+  APPROVED
+  PARTIALLY_PAID
+  PAID
+  VOID
+}
+
+enum TaxKind {
+  OUTPUT
+  INPUT
+  TDS_DEDUCTED
+  TDS_RECEIVABLE
+}
+
+/// One row, id "company". Seller details printed on every invoice, plus the finance controls (approval limit, period lock).
+model CompanyProfile {
+  id              String    @id @default("company")
+  legalName       String    @default("Nexora Technologies")
+  tradeName       String    @default("")
+  logoUrl         String    @default("")
+  signatureUrl    String    @default("")
+  accentColor     String    @default("#4f46e5")
+  addressLine1    String    @default("")
+  addressLine2    String    @default("")
+  city            String    @default("")
+  stateCode       String    @default("")
+  pincode         String    @default("")
+  gstin           String    @default("")
+  pan             String    @default("")
+  email           String    @default("")
+  phone           String    @default("")
+  website         String    @default("")
+  bankName        String    @default("")
+  bankAccountName String    @default("")
+  bankAccountNo   String    @default("")
+  bankIfsc        String    @default("")
+  bankBranch      String    @default("")
+  upiId           String    @default("")
+  defaultTerms    String    @default("")
+  defaultNotes    String    @default("")
+  signatory       String    @default("")
+  defaultTemplate String    @default("MINIMAL")
+  paymentTermsDays Int      @default(15)
+  invoicePrefix   String    @default("NXT")
+  /// Payments / bills / claims above this amount need a second person (maker-checker). 0 = everything needs a second person.
+  approvalLimit   Decimal   @default(50000) @db.Decimal(14, 2)
+  /// Nothing dated on or before this day can be created, edited or voided (period close). Only a Super Admin can move it.
+  lockedUntil     DateTime?
+  einvoiceEnabled Boolean   @default(false)
+  updatedAt       DateTime  @updatedAt
+}
+
+/// A gap-free, never-reused counter. key looks like "INVOICE:2026-27". Allocated inside a transaction.
+model NumberSeries {
+  key       String   @id
+  prefix    String
+  next      Int      @default(1)
+  padding   Int      @default(4)
+  updatedAt DateTime @updatedAt
+}
+
+model Customer {
+  id           String    @id @default(cuid())
+  code         String    @unique
+  name         String
+  legalName    String    @default("")
+  gstin        String    @default("")
+  pan          String    @default("")
+  addressLine1 String    @default("")
+  addressLine2 String    @default("")
+  city         String    @default("")
+  stateCode    String    @default("")
+  pincode      String    @default("")
+  country      String    @default("India")
+  contactName  String    @default("")
+  email        String    @default("")
+  phone        String    @default("")
+  paymentTermsDays Int   @default(15)
+  tdsApplicable Boolean  @default(false)
+  notes        String    @default("")
+  active       Boolean   @default(true)
+  createdById  String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  invoices     Invoice[]
+
+  @@index([name])
+}
+
+model Vendor {
+  id           String    @id @default(cuid())
+  code         String    @unique
+  name         String
+  gstin        String    @default("")
+  pan          String    @default("")
+  addressLine1 String    @default("")
+  addressLine2 String    @default("")
+  city         String    @default("")
+  stateCode    String    @default("")
+  pincode      String    @default("")
+  contactName  String    @default("")
+  email        String    @default("")
+  phone        String    @default("")
+  paymentTermsDays Int   @default(30)
+  /// TDS section (194C, 194J ...) deducted when paying this vendor, and the rate in percent.
+  tdsSection   String    @default("")
+  tdsRate      Decimal   @default(0) @db.Decimal(5, 2)
+  bankAccountNo String   @default("")
+  bankIfsc     String    @default("")
+  notes        String    @default("")
+  active       Boolean   @default(true)
+  createdById  String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  bills        Bill[]
+
+  @@index([name])
+}
+
+model Invoice {
+  id             String        @id @default(cuid())
+  /// Null while a draft. Assigned from NumberSeries on Save and never reused, even if the invoice is cancelled.
+  number         String?       @unique
+  series         String        @default("")
+  status         InvoiceStatus @default(DRAFT)
+  customerId     String?
+  customer       Customer?     @relation(fields: [customerId], references: [id])
+  invoiceDate    DateTime
+  dueDate        DateTime
+  placeOfSupply  String        @default("")
+  reverseCharge  Boolean       @default(false)
+  poReference    String        @default("")
+  currency       String        @default("INR")
+  /// 1 unit of `currency` in INR (1 for INR).
+  exchangeRate   Decimal       @default(1) @db.Decimal(14, 6)
+  template       String        @default("MINIMAL")
+  accentColor    String        @default("")
+  /// Seller / buyer details as they were when the invoice was issued. Editing the customer later never changes an issued invoice.
+  seller         Json
+  billTo         Json
+  shipTo         Json?
+  subtotal       Decimal       @default(0) @db.Decimal(14, 2)
+  discountTotal  Decimal       @default(0) @db.Decimal(14, 2)
+  taxableValue   Decimal       @default(0) @db.Decimal(14, 2)
+  cgst           Decimal       @default(0) @db.Decimal(14, 2)
+  sgst           Decimal       @default(0) @db.Decimal(14, 2)
+  igst           Decimal       @default(0) @db.Decimal(14, 2)
+  roundOff       Decimal       @default(0) @db.Decimal(14, 2)
+  total          Decimal       @default(0) @db.Decimal(14, 2)
+  /// total x exchangeRate: the amount that counts in the books.
+  totalInr       Decimal       @default(0) @db.Decimal(14, 2)
+  amountPaid     Decimal       @default(0) @db.Decimal(14, 2)
+  /// INTRA (CGST + SGST) or INTER (IGST)
+  supplyType     String        @default("INTRA")
+  terms          String        @default("")
+  notes          String        @default("")
+  signatory      String        @default("")
+  irn            String        @default("")
+  irnQr          String        @default("")
+  publicToken    String        @unique @default(cuid())
+  sourceText     String        @default("")
+  aiGenerated    Boolean       @default(false)
+  sentAt         DateTime?
+  sentTo         String        @default("")
+  viewedAt       DateTime?
+  lastReminderAt DateTime?
+  reminderCount  Int           @default(0)
+  voidedAt       DateTime?
+  voidReason     String        @default("")
+  createdById    String
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  items          InvoiceItem[]
+  payments       Payment[]
+
+  @@index([status, dueDate])
+  @@index([customerId])
+  @@index([invoiceDate])
+}
+
+model InvoiceItem {
+  id          String   @id @default(cuid())
+  invoiceId   String
+  position    Int
+  description String
+  hsn         String   @default("")
+  quantity    Decimal  @db.Decimal(14, 3)
+  unit        String   @default("Nos")
+  rate        Decimal  @db.Decimal(14, 2)
+  discountPct Decimal  @default(0) @db.Decimal(5, 2)
+  discount    Decimal  @default(0) @db.Decimal(14, 2)
+  taxable     Decimal  @db.Decimal(14, 2)
+  gstRate     Decimal  @default(18) @db.Decimal(5, 2)
+  /// TAXABLE | EXEMPT | NIL_RATED | ZERO_RATED
+  taxType     String   @default("TAXABLE")
+  cgst        Decimal  @default(0) @db.Decimal(14, 2)
+  sgst        Decimal  @default(0) @db.Decimal(14, 2)
+  igst        Decimal  @default(0) @db.Decimal(14, 2)
+  amount      Decimal  @db.Decimal(14, 2)
+  invoice     Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@index([invoiceId])
+}
+
+/// Money in (against an invoice) or money out (against a bill or an expense claim).
+model Payment {
+  id            String           @id @default(cuid())
+  direction     PaymentDirection
+  invoiceId     String?
+  billId        String?
+  claimId       String?
+  amount        Decimal          @db.Decimal(14, 2)
+  /// Tax deducted at source (by the customer paying us, or by us paying a vendor).
+  tdsAmount     Decimal          @default(0) @db.Decimal(14, 2)
+  paidOn        DateTime
+  method        String           @default("BANK_TRANSFER")
+  reference     String           @default("")
+  note          String           @default("")
+  status        PaymentStatus    @default(POSTED)
+  bankAccountId String?
+  makerId       String
+  checkerId     String?
+  checkedAt     DateTime?
+  voidedAt      DateTime?
+  voidReason    String           @default("")
+  createdAt     DateTime         @default(now())
+  invoice       Invoice?         @relation(fields: [invoiceId], references: [id])
+  bill          Bill?            @relation(fields: [billId], references: [id])
+  claim         Expense?         @relation(fields: [claimId], references: [id])
+
+  @@index([invoiceId])
+  @@index([billId])
+  @@index([claimId])
+  @@index([paidOn])
+}
+
+/// An employee claim / company expense.
+model Expense {
+  id           String      @id @default(cuid())
+  number       String      @unique
+  claimantId   String?
+  claimant     User?       @relation("ExpenseClaimant", fields: [claimantId], references: [id])
+  departmentId String?
+  project      String      @default("")
+  category     String
+  vendorName   String      @default("")
+  description  String
+  expenseDate  DateTime
+  amount       Decimal     @db.Decimal(14, 2)
+  /// GST included in the amount that can be claimed back as input tax credit (0 if none / not claimable).
+  gstAmount    Decimal     @default(0) @db.Decimal(14, 2)
+  receiptUrl   String      @default("")
+  receiptName  String      @default("")
+  status       ClaimStatus @default(SUBMITTED)
+  reimbursable Boolean     @default(true)
+  decidedById  String?
+  decidedAt    DateTime?
+  decisionNote String      @default("")
+  paidOn       DateTime?
+  voidedAt     DateTime?
+  voidReason   String      @default("")
+  createdById  String
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+  payments     Payment[]
+
+  @@index([expenseDate])
+  @@index([status])
+  @@index([departmentId])
+}
+
+model Bill {
+  id            String     @id @default(cuid())
+  number        String     @unique
+  vendorId      String
+  vendor        Vendor     @relation(fields: [vendorId], references: [id])
+  vendorBillNo  String     @default("")
+  billDate      DateTime
+  dueDate       DateTime
+  category      String     @default("General")
+  departmentId  String?
+  project       String     @default("")
+  taxable       Decimal    @db.Decimal(14, 2)
+  cgst          Decimal    @default(0) @db.Decimal(14, 2)
+  sgst          Decimal    @default(0) @db.Decimal(14, 2)
+  igst          Decimal    @default(0) @db.Decimal(14, 2)
+  total         Decimal    @db.Decimal(14, 2)
+  /// Whether the GST on this bill can be claimed as input tax credit.
+  itcEligible   Boolean    @default(true)
+  tdsSection    String     @default("")
+  tdsAmount     Decimal    @default(0) @db.Decimal(14, 2)
+  amountPaid    Decimal    @default(0) @db.Decimal(14, 2)
+  attachmentUrl String     @default("")
+  notes         String     @default("")
+  status        BillStatus @default(PENDING_APPROVAL)
+  approverId    String?
+  approvedAt    DateTime?
+  voidedAt      DateTime?
+  voidReason    String     @default("")
+  createdById   String
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+  payments      Payment[]
+
+  @@index([status, dueDate])
+  @@index([vendorId])
+}
+
+/// Planned spend. One row per department (or project) per category per financial-year quarter. Actuals are read from expenses and bills.
+model Budget {
+  id           String   @id @default(cuid())
+  fy           String
+  quarter      Int
+  departmentId String?
+  project      String   @default("")
+  category     String   @default("")
+  planned      Decimal  @db.Decimal(14, 2)
+  note         String   @default("")
+  createdById  String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([fy, quarter])
+}
+
+/// Every GST / TDS amount that touches the books, one row per tax head, so the ledger, GSTR-1 and GSTR-3B are just sums.
+model TaxLedgerEntry {
+  id         String    @id @default(cuid())
+  kind       TaxKind
+  /// CGST | SGST | IGST | TDS
+  head       String
+  period     String
+  entryDate  DateTime
+  hsn        String    @default("")
+  rate       Decimal   @default(0) @db.Decimal(5, 2)
+  taxable    Decimal   @default(0) @db.Decimal(14, 2)
+  amount     Decimal   @db.Decimal(14, 2)
+  /// INVOICE | BILL | EXPENSE | PAYMENT
+  refType    String
+  refId      String
+  partyName  String    @default("")
+  partyGstin String    @default("")
+  section    String    @default("")
+  /// Set when the source document is cancelled / voided: the row stays for the audit trail but is ignored in totals.
+  voidedAt   DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([period, kind])
+  @@index([refType, refId])
+}
+
+model BankAccount {
+  id             String      @id @default(cuid())
+  name           String
+  /// BANK | CASH
+  kind           String      @default("BANK")
+  accountNo      String      @default("")
+  openingBalance Decimal     @default(0) @db.Decimal(14, 2)
+  openingDate    DateTime    @default(now())
+  active         Boolean     @default(true)
+  createdAt      DateTime    @default(now())
+  entries        BankEntry[]
+}
+
+/// A cash-book / bank-statement line. `amount` is positive for money in, negative for money out.
+model BankEntry {
+  id           String      @id @default(cuid())
+  accountId    String
+  account      BankAccount @relation(fields: [accountId], references: [id])
+  entryDate    DateTime
+  description  String
+  reference    String      @default("")
+  amount       Decimal     @db.Decimal(14, 2)
+  /// MANUAL | CSV | PAYMENT
+  source       String      @default("MANUAL")
+  reconciled   Boolean     @default(false)
+  /// What it was matched with: PAYMENT, EXPENSE or BILL, and its id.
+  matchedType  String      @default("")
+  matchedId    String      @default("")
+  reconciledAt DateTime?
+  voidedAt     DateTime?
+  createdById  String
+  createdAt    DateTime    @default(now())
+
+  @@index([accountId, entryDate])
+  @@index([reconciled])
 }

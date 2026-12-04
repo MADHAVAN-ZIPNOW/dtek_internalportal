@@ -5,7 +5,7 @@ import { audit, badRequest, notFound } from "@/lib/api";
 import { can, type RoleKey } from "@/lib/rbac";
 import type { SessionUser } from "@/lib/session";
 
-export const ROLE_KEYS = ["EMPLOYEE", "MANAGER", "HR_ADMIN", "IT_ADMIN", "SUPER_ADMIN"] as const;
+export const ROLE_KEYS = ["EMPLOYEE", "MANAGER", "HR_ADMIN", "IT_ADMIN", "FINANCE_ADMIN", "SUPER_ADMIN"] as const;
 
 /** Who may see a document: no audience = everyone; otherwise listed roles. Super Admin and content managers see all. */
 export function docVisible(user: SessionUser): Prisma.DocumentWhereInput {
