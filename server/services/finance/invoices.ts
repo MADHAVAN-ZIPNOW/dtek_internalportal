@@ -17,6 +17,7 @@ import { qrSvg, upiLink } from "@/lib/finance/upi";
 import { formatMoney } from "@/lib/finance/money";
 import { fyOf, gstinState } from "@/lib/finance/india";
 import { storage } from "../files";
+import { gatewayConfigured } from "../claude-gateway";
 import { assertOpenPeriod, finAudit, getCompany, nextCode, nextNumber, plain, postTax, snap, voidTax, type Tx } from "./core";
 import { htmlToPdf } from "./pdf";
 
@@ -329,7 +330,7 @@ export async function invoiceMeta() {
   ]);
   const doc = defaultDoc(company);
   return {
-    defaultDoc: doc, aiEnabled: !!(process.env.ANTHROPIC_API_KEY || process.env.CLAUDE_CODE_OAUTH_TOKEN), fy: fyOf(new Date()), numberPrefix: company.invoicePrefix, accounts,
+    defaultDoc: doc, aiEnabled: gatewayConfigured() || !!(process.env.ANTHROPIC_API_KEY || process.env.CLAUDE_CODE_OAUTH_TOKEN), fy: fyOf(new Date()), numberPrefix: company.invoicePrefix, accounts,
     customers: customers.map((c) => ({ id: c.id, code: c.code, paymentTermsDays: c.paymentTermsDays, party: { name: c.name, addressLine1: c.addressLine1, addressLine2: c.addressLine2, city: c.city, stateCode: c.stateCode, pincode: c.pincode, gstin: c.gstin, pan: c.pan, email: c.email, phone: c.phone, contactName: c.contactName } satisfies Party })),
   };
 }

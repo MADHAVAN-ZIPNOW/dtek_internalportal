@@ -6,7 +6,7 @@ import { api } from "@/lib/client";
 import { cn } from "@/lib/utils";
 
 type Msg = { role: "user" | "assistant"; text: string; error?: boolean };
-type Status = { ready: boolean; isAdmin: boolean; active: string | null; accounts: string[]; left: number; limit: number };
+type Status = { ready: boolean; isAdmin: boolean; managedIn: string | null; active: string | null; accounts: string[]; left: number; limit: number };
 
 const IDEAS = ["How many leave days do I have left?", "What can my role do in this portal?", "Which holidays are coming up?", "How do I raise an IT ticket?"];
 
@@ -53,6 +53,7 @@ export function Assistant() {
             <div className="flex items-center gap-2 font-semibold text-ink"><Sparkles className="h-4 w-4 text-brand" /> Ask Claude</div>
             <button onClick={() => setOpen(false)} aria-label="Close" className="rounded-md p-1 text-muted hover:bg-surface2"><X className="h-4 w-4" /></button>
           </div>
+          {st?.isAdmin && st.managedIn && <div className="border-b border-line bg-surface2 px-4 py-2 text-xs text-muted">The Claude account and its limits are managed in {st.managedIn}.</div>}
           {st?.isAdmin && st.accounts.length > 0 && (
             <div className="flex items-center gap-2 border-b border-line bg-surface2 px-4 py-2 text-xs text-muted">
               Claude account for everyone:

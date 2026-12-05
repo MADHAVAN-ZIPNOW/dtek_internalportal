@@ -11,12 +11,13 @@ import { db } from "@/lib/db";
 import { HttpError } from "@/lib/api";
 import { aiExtractionSchema, type AiExtraction, type InvoiceDoc } from "@/lib/finance/invoice-schema";
 import { buildDraft, type Flags } from "@/lib/finance/ai-guard";
+import { askViaTeamPulse, gatewayConfigured } from "../claude-gateway";
 import { defaultDoc } from "./invoices";
 import { getCompany } from "./core";
 
 export const AI_MODEL = process.env.ANTHROPIC_MODEL || "claude-sonnet-5-5";
 /** Two ways in: an API key (pay per use), or a Claude Code login token (CLAUDE_CODE_OAUTH_TOKEN, same as Team-Pulse) that uses a Claude subscription. */
-export const aiConfigured = () => !!(process.env.ANTHROPIC_API_KEY || process.env.CLAUDE_CODE_OAUTH_TOKEN);
+export const aiConfigured = () => gatewayConfigured() || !!(process.env.ANTHROPIC_API_KEY || process.env.CLAUDE_CODE_OAUTH_TOKEN);
 export const MAX_TEXT = 4000;
 
 const SYSTEM = `You turn a plain-language invoice request into structured data for an accounting system. You only READ and EXTRACT; you do not calculate.
@@ -84,10 +85,13 @@ async function extractViaClaudeCode(text: string, today: Date): Promise<unknown>
 
 export async function extractWithModel(text: string, today: Date): Promise<AiExtraction> {
   if (!aiConfigured()) throw new HttpError(503, "AI drafting is not set up on this server (ANTHROPIC_API_KEY or CLAUDE_CODE_OAUTH_TOKEN is missing). You can still fill the form by hand.");
-  if (!process.env.ANTHROPIC_API_KEY) {
+  if (gatewayConfigured() || !process.env.ANTHROPIC_API_KEY) {
     let raw: unknown;
     try {
-      raw = await extractViaClaudeCode(text, today);
+      // preferred: through Team-Pulse (accounts, switching and usage live there); otherwise a local Claude login token
+      raw = gatewayConfigured()
+        ? (await askViaTeamPulse({ system: SYSTEM, prompt: userPrompt(text, today), schema: toolSchema() as Record<string, unknown> })).data
+        : await extractViaClaudeCode(text, today);
     } catch (e) {
       console.error("[ai-invoice] claude code failed", (e instanceof Error ? e.message : String(e)).replace(/(sk-ant-)[\w.-]{8,}/g, "<hidden>"));
       throw new HttpError(502, "The AI service could not be reached. Try again, or fill the form by hand.");
