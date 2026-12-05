@@ -105,14 +105,14 @@ async function createOne(actor: SessionUser, i: EmployeeInput, managerProfileId:
   const code = await nextCode();
   const user = await db.user.create({
     data: {
-      email: i.email, name: i.name, passwordHash: hash, onboarded: false,
+      email: i.email, name: i.name, passwordHash: hash, onboarded: true,
       roles: { create: roleRows.map((r) => ({ roleId: r.id })) },
       profile: { create: { employeeCode: code, phone: i.phone ?? "", joinedOn: i.joinedOn ? new Date(i.joinedOn) : new Date(), departmentId: i.departmentId, designationId: i.designationId, locationId: i.locationId, managerId: managerProfileId } },
       leaveBalances: { create: leaveTypes.filter((t) => t.code !== "MP").map((t) => ({ leaveTypeId: t.id, year, total: t.annualQuota, used: 0 })) },
     },
   });
   await audit(actor, "employee.create", "Employee", user.id, `${i.name} <${i.email}> ${code} roles=${roles.join("+")}`);
-  await notify(user.id, "Welcome to Nexora", "Your account is ready. Complete your profile to get started.", "/welcome").catch(() => undefined);
+  await notify(user.id, "Your account is ready", "Add your phone number and photo under My profile whenever you like.", "/profile").catch(() => undefined);
   return { id: user.id, code, password };
 }
 
@@ -186,6 +186,41 @@ export async function setStatus(actor: SessionUser, id: string, status: "ACTIVE"
   await db.user.update({ where: { id }, data: { status } });
   await audit(actor, status === "INACTIVE" ? "employee.deactivate" : status === "ACTIVE" ? "employee.reactivate" : "employee.notice", "Employee", id, `${u.email} -> ${status}`);
   return { ok: true, status };
+}
+
+/**
+ * Permanently deletes an employee and everything that belongs to them (leave, attendance, tickets they raised, payslips, notifications...).
+ * Super Admin only, never yourself, never another Super Admin (remove that role first), and never someone who has finance claims
+ * (finance records are not hard-deleted: deactivate instead). The caller must type the employee's e-mail to confirm.
+ * What other people own stays: announcements and documents they wrote move to the Super Admin doing the delete, tickets assigned to them
+ * become unassigned, and their reports lose their manager. The audit entries they made are kept (shown as a removed user), and one
+ * "employee.delete" entry records who was removed and by whom.
+ */
+export async function deleteEmployee(actor: SessionUser, id: string, confirmEmail: string) {
+  if (!isSuper(actor)) throw forbidden("Only a Super Admin can permanently delete an employee.");
+  if (id === actor.uid) throw badRequest("You cannot delete your own account.");
+  const u = await db.user.findUnique({ where: { id }, include: { roles: { include: { role: true } }, profile: true } });
+  if (!u) throw notFound("Employee not found.");
+  if (u.roles.some((r) => r.role.key === "SUPER_ADMIN")) throw badRequest("This person is a Super Admin. Remove the Super Admin role first, then delete the account.");
+  if (confirmEmail.trim().toLowerCase() !== u.email.toLowerCase()) throw badRequest("The e-mail you typed does not match.", { confirm: "Type the employee's e-mail exactly to confirm." });
+  if (await db.expense.count({ where: { claimantId: id } })) throw badRequest("This person has finance expense claims, which are kept for the records. Deactivate the account instead.");
+
+  const profileId = u.profile?.id;
+  const counts = await db.$transaction(async (tx) => {
+    const approvals = await tx.leaveApproval.deleteMany({ where: { approverId: id } });
+    const comments = await tx.ticketComment.deleteMany({ where: { authorId: id } });
+    const hr = await tx.hRRequest.updateMany({ where: { assigneeId: id }, data: { assigneeId: null } });
+    const it = await tx.iTTicket.updateMany({ where: { assigneeId: id }, data: { assigneeId: null } });
+    const ann = await tx.announcement.updateMany({ where: { authorId: id }, data: { authorId: actor.uid } });
+    const docs = await tx.document.updateMany({ where: { uploadedById: id }, data: { uploadedById: actor.uid } });
+    await tx.auditLog.updateMany({ where: { actorId: id }, data: { actorId: null } });
+    const reports = profileId ? await tx.employeeProfile.updateMany({ where: { managerId: profileId }, data: { managerId: null } }) : { count: 0 };
+    await tx.user.delete({ where: { id } });
+    return { approvals: approvals.count, comments: comments.count, tickets: hr.count + it.count, content: ann.count + docs.count, reports: reports.count };
+  }, { timeout: 30000 });
+
+  await audit(actor, "employee.delete", "Employee", id, `Deleted ${u.name} <${u.email}> ${u.profile?.employeeCode ?? ""}; content handed over ${counts.content}, tickets unassigned ${counts.tickets}, reports without manager ${counts.reports}, approvals removed ${counts.approvals}, comments removed ${counts.comments}`);
+  return { ok: true, ...counts };
 }
 
 /** Adds or removes one role. The single place every role change goes through. */

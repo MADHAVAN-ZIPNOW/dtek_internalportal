@@ -1,27 +1,65 @@
-import { Brand } from "@/components/layout/shell";
+import { CalendarCheck, FileText, LifeBuoy, Lock, Users } from "lucide-react";
+import { db } from "@/lib/db";
 
-export default function AuthLayout({ children }: { children: React.ReactNode }) {
+/** Company name and accent colour come from Admin → System settings, so this page always carries your own branding. */
+async function brand() {
+  try {
+    const rows = await db.systemSetting.findMany({ where: { key: { in: ["brand.name", "brand.accent"] } } });
+    const get = (k: string) => rows.find((r) => r.key === k)?.value?.trim();
+    const accent = /^#[0-9a-fA-F]{6}$/.test(get("brand.accent") ?? "") ? get("brand.accent")! : "#4f46e5";
+    return { name: get("brand.name") || "Employee Portal", accent };
+  } catch {
+    return { name: "Employee Portal", accent: "#4f46e5" };
+  }
+}
+
+const POINTS = [
+  { icon: CalendarCheck, title: "Leave, attendance and approvals", text: "Apply in seconds and follow every request to a decision." },
+  { icon: FileText, title: "Payslips, policies and documents", text: "Your records and company policies, always in one place." },
+  { icon: LifeBuoy, title: "IT and HR help with live status", text: "Raise a request and see who is working on it." },
+  { icon: Users, title: "Your people, your organisation", text: "Find anyone and see how teams fit together." },
+];
+
+export default async function AuthLayout({ children }: { children: React.ReactNode }) {
+  const { name, accent } = await brand();
+  const initial = name.slice(0, 1).toUpperCase();
   return (
-    <div className="grid min-h-screen lg:grid-cols-[1.1fr_1fr]">
-      <aside className="relative hidden overflow-hidden bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-600 p-12 text-white lg:flex lg:flex-col lg:justify-between">
-        <div className="absolute -right-24 -top-24 h-96 w-96 rounded-full bg-white/10 blur-3xl" aria-hidden />
-        <div className="absolute -bottom-32 -left-16 h-96 w-96 rounded-full bg-fuchsia-300/20 blur-3xl" aria-hidden />
-        <div className="relative flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/20 text-lg font-bold backdrop-blur">N</span><span className="text-lg font-semibold">Nexora Technologies</span></div>
-        <div className="relative max-w-md">
-          <h1 className="text-4xl font-semibold leading-tight tracking-tight">Everything you need for work, in one place.</h1>
-          <p className="mt-4 text-lg text-white/80">Leave, payslips, IT help, policies and your people. One sign-in, one search, always up to date.</p>
-          <ul className="mt-8 space-y-3 text-sm text-white/90">
-            {["Apply for leave and track approvals in seconds", "Raise IT and HR requests with live status", "Find anyone, any policy, any answer with Ctrl K"].map((t) => (
-              <li key={t} className="flex items-center gap-3"><span className="flex h-5 w-5 items-center justify-center rounded-full bg-white/25 text-xs">✓</span>{t}</li>
+    <div className="grid min-h-screen bg-bg lg:grid-cols-[1.1fr_1fr]" style={{ "--brand": accent, "--brand-strong": accent } as React.CSSProperties}>
+      <aside className="relative hidden overflow-hidden bg-[#070b1c] text-white lg:flex lg:flex-col lg:justify-between lg:p-14">
+        {/* soft colour glows and a faint grid, all in the company accent */}
+        <div aria-hidden className="absolute inset-0" style={{ background: `radial-gradient(60% 50% at 15% 0%, ${accent}66 0%, transparent 70%), radial-gradient(55% 45% at 100% 100%, ${accent}40 0%, transparent 70%)` }} />
+        <div aria-hidden className="absolute inset-0 opacity-[0.07]" style={{ backgroundImage: "linear-gradient(#fff 1px, transparent 1px), linear-gradient(90deg, #fff 1px, transparent 1px)", backgroundSize: "48px 48px", maskImage: "radial-gradient(ellipse at 30% 30%, #000 20%, transparent 75%)", WebkitMaskImage: "radial-gradient(ellipse at 30% 30%, #000 20%, transparent 75%)" }} />
+
+        <div className="relative flex items-center gap-3">
+          <span className="flex h-11 w-11 items-center justify-center rounded-xl text-lg font-bold shadow-lg ring-1 ring-white/20" style={{ background: `linear-gradient(135deg, ${accent}, ${accent}aa)` }}>{initial}</span>
+          <div className="leading-tight"><p className="text-lg font-semibold tracking-tight">{name}</p><p className="text-xs uppercase tracking-[0.18em] text-white/50">Employee Portal</p></div>
+        </div>
+
+        <div className="relative max-w-lg">
+          <h1 className="text-[2.6rem] font-semibold leading-[1.1] tracking-tight">Everything for work,<br /><span className="text-white/60">in one secure place.</span></h1>
+          <p className="mt-5 max-w-md text-[17px] leading-relaxed text-white/70">Sign in to manage your day at {name}: time off, payslips, requests and the people you work with.</p>
+          <ul className="mt-10 grid gap-5">
+            {POINTS.map(({ icon: Icon, title, text }) => (
+              <li key={title} className="flex items-start gap-4">
+                <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/[0.07] ring-1 ring-white/15 backdrop-blur"><Icon className="h-[18px] w-[18px] text-white/90" aria-hidden /></span>
+                <span><span className="block text-[15px] font-medium">{title}</span><span className="block text-sm text-white/55">{text}</span></span>
+              </li>
             ))}
           </ul>
         </div>
-        <p className="relative text-xs text-white/60">© {new Date().getFullYear()} Nexora Technologies · Internal use only</p>
+
+        <p className="relative text-xs text-white/45">© {new Date().getFullYear()} {name} · Authorised employees only</p>
       </aside>
-      <main className="flex items-center justify-center bg-bg p-6">
-        <div className="w-full max-w-sm">
-          <div className="mb-8 lg:hidden"><Brand /></div>
-          {children}
+
+      <main className="relative flex items-center justify-center p-6 sm:p-10">
+        <div aria-hidden className="absolute inset-x-0 top-0 h-48 lg:hidden" style={{ background: `linear-gradient(180deg, ${accent}22, transparent)` }} />
+        <div className="relative w-full max-w-[420px]">
+          <div className="mb-8 flex items-center gap-3 lg:hidden">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl text-base font-bold text-white shadow-md" style={{ background: `linear-gradient(135deg, ${accent}, ${accent}aa)` }}>{initial}</span>
+            <div className="leading-tight"><p className="font-semibold tracking-tight">{name}</p><p className="text-xs text-muted">Employee Portal</p></div>
+          </div>
+          <div className="rounded-2xl border border-line bg-surface p-8 shadow-2xl shadow-black/[0.06] sm:p-10">{children}</div>
+          <p className="mt-6 flex items-center justify-center gap-1.5 text-xs text-muted"><Lock className="h-3.5 w-3.5" aria-hidden />Secure sign-in. Your session ends after a period of inactivity.</p>
         </div>
       </main>
     </div>

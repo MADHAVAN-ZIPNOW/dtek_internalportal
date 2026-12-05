@@ -28,7 +28,7 @@ export async function POST(req: Request) {
   const roles = user.roles.map((r) => r.role.key as RoleKey);
   const token = await signSession({ uid: user.id, name: user.name, email: user.email, roles, onboarded: user.onboarded });
   await audit({ uid: user.id, name: user.name, email: user.email, roles, onboarded: true }, "login", "User", user.id);
-  const res = NextResponse.json({ ok: true, next: user.onboarded ? "/dashboard" : "/welcome" });
+  const res = NextResponse.json({ ok: true, next: "/dashboard" });
   res.cookies.set(SESSION_COOKIE, token, cookieOptions);
   return res;
 }

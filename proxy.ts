@@ -16,7 +16,6 @@ export async function proxy(req: NextRequest) {
     if (pathname !== "/") url.searchParams.set("next", pathname);
     return NextResponse.redirect(url);
   }
-  if (!user.onboarded && pathname !== "/welcome" && !pathname.startsWith("/api/")) return NextResponse.redirect(new URL("/welcome", req.url));
 
   const need = permissionForPath(pathname);
   if (need && !can(user.roles, need)) {

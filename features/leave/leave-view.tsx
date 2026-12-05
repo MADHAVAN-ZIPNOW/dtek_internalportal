@@ -10,9 +10,10 @@ import { fmtDateTime } from "@/lib/utils";
 import { todayKey } from "./dates";
 import { ApplyForm } from "./apply-form";
 import { HolidaysTab } from "./holidays-tab";
+import { LeaveCalendarTab } from "./leave-calendar-tab";
 import { type MyRequest, type Overview, fmtRange, pl } from "./types";
 
-type Tab = "overview" | "apply" | "history" | "holidays";
+type Tab = "overview" | "apply" | "history" | "holidays" | "whos-on-leave";
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong.");
 
 function BalanceCard({ b }: { b: Overview["balances"][number] }) {
@@ -67,7 +68,7 @@ export function LeaveView() {
     const raw = window.location.hash.replace("#", "");
     const h = (raw === "apply-wfh" ? "apply" : raw) as Tab;
     if (raw === "apply-wfh") setWfh(true);
-    if (["overview", "apply", "history", "holidays"].includes(h)) setTab(h);
+    if (["overview", "apply", "history", "holidays", "whos-on-leave"].includes(h)) setTab(h);
   }, []);
   const go = (t: Tab) => { setTab(t); history.replaceState(null, "", `#${t}`); };
 
@@ -98,9 +99,9 @@ export function LeaveView() {
 
   return (
     <div>
-      <PageHeader title="Leave" subtitle="Your balances, requests and the company holiday calendar."
+      <PageHeader title="Leave" subtitle="Your balances, requests, the company holiday calendar and who is away."
         actions={tab !== "apply" && <><Button variant="secondary" onClick={() => { setWfh(true); go("apply"); }}><Home className="h-4 w-4" aria-hidden />Work from home</Button><Button onClick={() => { setWfh(false); go("apply"); }}><CalendarPlus className="h-4 w-4" aria-hidden />Apply for leave</Button></>} />
-      <Tabs<Tab> value={tab} onChange={go} tabs={[{ id: "overview", label: "Overview" }, { id: "apply", label: "Apply" }, { id: "history", label: "History", count: items.length || undefined }, { id: "holidays", label: "Holidays" }]} />
+      <Tabs<Tab> value={tab} onChange={go} tabs={[{ id: "overview", label: "Overview" }, { id: "apply", label: "Apply" }, { id: "history", label: "History", count: items.length || undefined }, { id: "holidays", label: "Holidays" }, { id: "whos-on-leave", label: "Who's on leave" }]} />
       <div className="mt-6">
         {tab === "overview" && (
           ov.isError ? <Card><ErrorState message={errMsg(ov.error)} onRetry={() => ov.refetch()} /></Card> : (
@@ -144,6 +145,7 @@ export function LeaveView() {
         )}
 
         {tab === "holidays" && <HolidaysTab />}
+        {tab === "whos-on-leave" && <LeaveCalendarTab />}
       </div>
 
       <Drawer open={!!open} onClose={() => setOpen(null)} title="Leave request"

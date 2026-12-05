@@ -2,7 +2,7 @@
 import * as React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ArrowRightLeft, Copy, Pencil, Plus, Upload, UserCheck, UserX } from "lucide-react";
+import { ArrowRightLeft, Copy, Pencil, Plus, Trash2, Upload, UserCheck, UserX } from "lucide-react";
 import { Avatar, Badge, Button, Card, Confirm, Drawer, Field, Input, Modal, PageHeader, Select, Skeleton, StatusBadge, label } from "@/components/ui";
 import { DataTable, type Column } from "@/components/data-table";
 import { api, ApiError } from "@/lib/client";
@@ -168,6 +168,7 @@ function DetailDrawer({ id, org, meId, meRoles, people, onClose, onChanged, onEd
   const q = useQuery({ queryKey: ["admin-employee", id], queryFn: () => api.get<Detail>(`/api/admin/employees/${id}`) });
   const [confirm, setConfirm] = React.useState<null | "INACTIVE" | "ACTIVE" | "ON_NOTICE">(null);
   const [transfer, setTransfer] = React.useState(false);
+  const [del, setDel] = React.useState(false);
   const done = () => { qc.invalidateQueries({ queryKey: ["admin-employee", id] }); onChanged(); };
   const status = useMutation({ mutationFn: (s: string) => api.post(`/api/admin/employees/${id}/status`, { status: s }), onSuccess: () => { toast.success("Status updated."); setConfirm(null); done(); }, onError: (e: Error) => { toast.error(e.message); setConfirm(null); } });
   const role = useMutation({ mutationFn: (v: { role: RoleKey; action: "add" | "remove" }) => api.post(`/api/admin/employees/${id}/roles`, v), onSuccess: () => { toast.success("Role updated."); done(); }, onError: (e: Error) => toast.error(e.message) });
@@ -182,6 +183,7 @@ function DetailDrawer({ id, org, meId, meRoles, people, onClose, onChanged, onEd
         {e.status === "INACTIVE" ? <Button onClick={() => setConfirm("ACTIVE")}><UserCheck className="h-4 w-4" />Reactivate</Button>
           : <>{e.status === "ACTIVE" && <Button variant="secondary" onClick={() => setConfirm("ON_NOTICE")}>Mark on notice</Button>}{e.status === "ON_NOTICE" && <Button variant="secondary" onClick={() => setConfirm("ACTIVE")}>Mark active</Button>}
             <Button variant="danger" disabled={e.id === meId} title={e.id === meId ? "You cannot deactivate yourself" : undefined} onClick={() => setConfirm("INACTIVE")}><UserX className="h-4 w-4" />Deactivate</Button></>}
+        {isSuper && e.id !== meId && !e.roles.includes("SUPER_ADMIN") && <Button variant="danger" onClick={() => setDel(true)}><Trash2 className="h-4 w-4" />Delete permanently</Button>}
       </>}>
       {q.error ? <p role="alert" className="text-sm text-bad">{(q.error as Error).message}</p> : !e ? <div className="space-y-3">{Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-8" />)}</div> : (
         <div className="space-y-6">
@@ -216,8 +218,29 @@ function DetailDrawer({ id, org, meId, meRoles, people, onClose, onChanged, onEd
       )}
       <Confirm open={!!confirm} onClose={() => setConfirm(null)} busy={status.isPending} danger={confirm === "INACTIVE"} onConfirm={() => confirm && status.mutate(confirm)}
         title={confirm === "INACTIVE" ? "Deactivate this employee?" : confirm === "ON_NOTICE" ? "Mark as on notice?" : "Reactivate this employee?"} text={confirm ? copy[confirm]! : ""} />
+      {del && e && <DeleteModal emp={e} onClose={() => setDel(false)} onDone={() => { setDel(false); onChanged(); onClose(); }} />}
       {transfer && e && org && <TransferModal emp={e} org={org} people={people} onClose={() => setTransfer(false)} onDone={() => { setTransfer(false); done(); }} />}
     </Drawer>
+  );
+}
+
+function DeleteModal({ emp, onClose, onDone }: { emp: Detail; onClose: () => void; onDone: () => void }) {
+  const [typed, setTyped] = React.useState("");
+  const [err, setErr] = React.useState("");
+  const m = useMutation({ mutationFn: () => api.post(`/api/admin/employees/${emp.id}/delete`, { confirm: typed }), onSuccess: () => { toast.success(`${emp.name} was deleted.`); onDone(); }, onError: (e) => setErr(e instanceof ApiError ? (e.fields?.confirm ?? e.message) : "Something went wrong.") });
+  const match = typed.trim().toLowerCase() === emp.email.toLowerCase();
+  return (
+    <Modal open onClose={onClose} title={`Delete ${emp.name} permanently?`} footer={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button variant="danger" type="submit" form="del-form" loading={m.isPending} disabled={!match}>Delete permanently</Button></>}>
+      <form id="del-form" noValidate className="space-y-4" onSubmit={(e) => { e.preventDefault(); setErr(""); if (match) m.mutate(); }}>
+        <p className="text-sm text-muted">This removes the account and its leave, attendance, payslips, notifications and the tickets and requests they raised. It cannot be undone. Use <b className="text-ink">Deactivate</b> instead if you only want to stop them signing in.</p>
+        <ul className="list-disc space-y-1 pl-5 text-sm text-muted">
+          <li>Announcements and documents they wrote move to you.</li>
+          <li>Their direct reports are left without a manager.</li>
+          <li>Their past entries in the audit log stay, and this deletion is recorded.</li>
+        </ul>
+        <Field label={`Type ${emp.email} to confirm`} error={err}><Input value={typed} onChange={(e) => { setTyped(e.target.value); setErr(""); }} autoComplete="off" /></Field>
+      </form>
+    </Modal>
   );
 }
 

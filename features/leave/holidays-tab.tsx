@@ -3,6 +3,10 @@ import * as React from "react";
 import { useQuery } from "@tanstack/react-query";
 import { CalendarDays, ChevronLeft, ChevronRight, LayoutGrid, List } from "lucide-react";
 import { Badge, Button, Card, EmptyState, ErrorState, Skeleton } from "@/components/ui";
+
+const Stat = ({ label, value, hint }: { label: string; value: number; hint: string }) => (
+  <div className="rounded-xl border border-line bg-surface px-4 py-3"><p className="text-xs text-muted">{label}</p><p className="text-2xl font-semibold tracking-tight">{value}<span className="ml-1.5 text-xs font-normal text-muted">{hint}</span></p></div>
+);
 import { api } from "@/lib/client";
 import { cn } from "@/lib/utils";
 import { todayKey, monthKeys, fromKey } from "./dates";
@@ -59,6 +63,14 @@ export function HolidaysTab() {
           </div>
         </div>
       </div>
+
+      {q.data && (
+        <div className="grid gap-3 sm:grid-cols-3" aria-label={`Holiday days in ${year}`}>
+          <Stat label={`Company holidays in ${year}`} value={q.data.items.filter((h) => !h.optional).length} hint="days off for everyone" />
+          <Stat label="Optional holidays" value={q.data.items.filter((h) => h.optional).length} hint="you choose" />
+          <Stat label="Still to come" value={q.data.items.filter((h) => !h.optional && h.date >= t).length} hint="company holidays left" />
+        </div>
+      )}
 
       {q.isLoading ? <Card className="space-y-3 p-5">{Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-10" />)}</Card>
         : q.isError ? <Card><ErrorState message="Could not load the holiday calendar." onRetry={() => q.refetch()} /></Card>

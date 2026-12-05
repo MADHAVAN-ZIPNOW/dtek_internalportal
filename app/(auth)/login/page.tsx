@@ -2,7 +2,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Eye, EyeOff, ShieldCheck } from "lucide-react";
+import { Eye, EyeOff } from "lucide-react";
 import { Button, Field, Input } from "@/components/ui";
 import { api, ApiError } from "@/lib/client";
 
@@ -31,18 +31,12 @@ function LoginForm() {
 
   return (
     <div className="pop">
-      <h2 className="text-2xl font-semibold tracking-tight">Welcome back</h2>
-      <p className="mt-1 text-sm text-muted">Sign in to the Nexora Employee Portal.</p>
+      <h2 className="text-[1.65rem] font-semibold tracking-tight">Welcome back</h2>
+      <p className="mt-1.5 text-sm text-muted">Sign in with your work email to continue.</p>
       {sp.get("expired") && <p role="status" className="mt-4 rounded-lg bg-amber-500/10 px-3 py-2 text-sm text-warn">Your session ended for security. Please sign in again.</p>}
 
-      <button type="button" onClick={() => setError("Single sign-on is connected in production. For this prototype, use your email and password below.")}
-        className="mt-6 flex h-11 w-full items-center justify-center gap-2 rounded-lg border border-line bg-surface text-sm font-medium hover:bg-surface2">
-        <ShieldCheck className="h-4 w-4 text-brand" />Continue with company SSO
-      </button>
-      <div className="my-5 flex items-center gap-3 text-xs text-muted"><span className="h-px flex-1 bg-line" />or use email<span className="h-px flex-1 bg-line" /></div>
-
-      <form onSubmit={submit} className="space-y-4" noValidate>
-        <Field label="Work email" required><Input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@nexora.example" autoFocus /></Field>
+      <form onSubmit={submit} className="mt-7 space-y-5" noValidate>
+        <Field label="Work email" required><Input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@company.com" autoFocus /></Field>
         <Field label="Password" required>
           <div className="relative">
             <Input type={show ? "text" : "password"} autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className="pr-10" />
