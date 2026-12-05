@@ -3,8 +3,8 @@ import { cookies } from "next/headers";
 import type { RoleKey } from "./rbac";
 
 export const SESSION_COOKIE = "nx_session";
-export const IDLE_SECONDS = 30 * 60;          // signed out after 30 minutes without activity
-export const ABSOLUTE_SECONDS = 8 * 60 * 60;  // and always after 8 hours
+export const IDLE_SECONDS = 14 * 24 * 60 * 60;  // signed out only after 14 days without opening the portal (every request renews it)
+export const ABSOLUTE_SECONDS = 30 * 24 * 60 * 60; // the cookie lasts 30 days from the last visit
 
 export type SessionUser = { uid: string; name: string; email: string; roles: RoleKey[]; onboarded: boolean };
 type Payload = SessionUser & { seen: number };

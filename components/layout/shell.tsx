@@ -155,15 +155,16 @@ function ThemeToggle() {
   );
 }
 
-/** Signs the person out after 30 quiet minutes (the server also enforces it), with a warning one minute before. */
+/** Signs the person out after 14 quiet days (the server enforces the same), with a warning one minute before. Long on purpose: people stay signed in. */
+const IDLE_MS = 14 * 24 * 60 * 60_000;   // stays under the browser timer limit (about 24 days)
 function IdleGuard() {
   const router = useRouter();
   React.useEffect(() => {
     let warn: ReturnType<typeof setTimeout>, out: ReturnType<typeof setTimeout>;
     const reset = () => {
       clearTimeout(warn); clearTimeout(out);
-      warn = setTimeout(() => toast.warning("You will be signed out in 1 minute because of inactivity."), 29 * 60_000);
-      out = setTimeout(async () => { await api.post("/api/auth/logout").catch(() => undefined); router.push("/login?expired=1"); }, 30 * 60_000);
+      warn = setTimeout(() => toast.warning("You will be signed out in 1 minute because of inactivity."), IDLE_MS - 60_000);
+      out = setTimeout(async () => { await api.post("/api/auth/logout").catch(() => undefined); router.push("/login?expired=1"); }, IDLE_MS);
     };
     const ev = ["mousemove", "keydown", "click", "scroll", "touchstart"] as const;
     ev.forEach((e) => window.addEventListener(e, reset, { passive: true }));
