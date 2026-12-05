@@ -50,3 +50,8 @@ curl -s -H "Authorization: Bearer $RK" "https://api.render.com/v1/services/$S/de
 - **Read-only, permission-scoped:** the model gets NO built-in tools (no shell/files/web), only the in-process tools in `tools.ts`. Each tool runs as the signed-in person, is offered only if their role allows it, and re-checks inside. Add new tools there, always read-only, always through the existing services.
 - The Claude process gets a minimal environment (no DATABASE_URL, AUTH_SECRET or other tokens), a throw-away config folder, a 120 s timeout, and `ASSISTANT_DAILY_LIMIT` questions per person per day.
 - Next phase: creating PPT/Word files (Claude returns content, our code builds the file with a library).
+
+## Android app
+- Source lives OUTSIDE this repo: `../dtek_portal_android` (Capacitor shell that opens the live portal; has its own README, `release.ps1`, and the signing key, which must be backed up and never committed).
+- Download page `public/get-app.html`; APK `public/downloads/dtek-portal.apk`; update info `public/downloads/version.json`. Paths with a dot skip the sign-in check, so these are public on purpose (the APK is only a shell).
+- The in-app "Update available" pop-up is `components/layout/app-update.tsx` (mounted in `app/(portal)/layout.tsx`); it only appears inside the app. Portal changes never need a new APK; only shell changes do. To publish one: run `release.ps1` in the Android folder, then commit and push `public/downloads`.
