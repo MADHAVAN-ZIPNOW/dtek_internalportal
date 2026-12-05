@@ -15,7 +15,8 @@ import { defaultDoc } from "./invoices";
 import { getCompany } from "./core";
 
 export const AI_MODEL = process.env.ANTHROPIC_MODEL || "claude-sonnet-5-5";
-export const aiConfigured = () => !!process.env.ANTHROPIC_API_KEY;
+/** Two ways in: an API key (pay per use), or a Claude Code login token (CLAUDE_CODE_OAUTH_TOKEN, same as Team-Pulse) that uses a Claude subscription. */
+export const aiConfigured = () => !!(process.env.ANTHROPIC_API_KEY || process.env.CLAUDE_CODE_OAUTH_TOKEN);
 export const MAX_TEXT = 4000;
 
 const SYSTEM = `You turn a plain-language invoice request into structured data for an accounting system. You only READ and EXTRACT; you do not calculate.
@@ -41,8 +42,63 @@ function toolSchema() {
 let client: Anthropic | null = null;
 const anthropic = () => (client ??= new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, maxRetries: 2, timeout: 60_000 }));
 
+const userPrompt = (text: string, today: Date) => `Today is ${format(today, "yyyy-MM-dd")}.
+
+Invoice request:
+"""
+${text}
+"""`;
+
+/** Subscription path: run the Claude Code engine with NO tools and a forced JSON schema answer. */
+async function extractViaClaudeCode(text: string, today: Date): Promise<unknown> {
+  const { query } = await import("@anthropic-ai/claude-agent-sdk");
+  const ac = new AbortController();
+  const timer = setTimeout(() => ac.abort(), 90_000);
+  try {
+    const run = query({
+      prompt: userPrompt(text, today),
+      options: {
+        systemPrompt: SYSTEM,
+        model: process.env.ANTHROPIC_MODEL || undefined,
+        outputFormat: { type: "json_schema", schema: toolSchema() as Record<string, unknown> },
+        tools: [],
+        allowedTools: [],
+        settingSources: [],
+        maxTurns: 3,
+        abortController: ac,
+        // the subscription login is used on purpose: blank any API key so billing can never switch silently
+        env: { ...process.env, ANTHROPIC_API_KEY: "", ANTHROPIC_AUTH_TOKEN: "" },
+      },
+    });
+    for await (const m of run) {
+      if (m.type === "result") {
+        if (m.subtype === "success") return (m as { structured_output?: unknown }).structured_output ?? JSON.parse(m.result);
+        throw new Error(`claude code result: ${m.subtype}`);
+      }
+    }
+    throw new Error("claude code returned no result");
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export async function extractWithModel(text: string, today: Date): Promise<AiExtraction> {
-  if (!aiConfigured()) throw new HttpError(503, "AI drafting is not set up on this server (ANTHROPIC_API_KEY is missing). You can still fill the form by hand.");
+  if (!aiConfigured()) throw new HttpError(503, "AI drafting is not set up on this server (ANTHROPIC_API_KEY or CLAUDE_CODE_OAUTH_TOKEN is missing). You can still fill the form by hand.");
+  if (!process.env.ANTHROPIC_API_KEY) {
+    let raw: unknown;
+    try {
+      raw = await extractViaClaudeCode(text, today);
+    } catch (e) {
+      console.error("[ai-invoice] claude code failed", (e instanceof Error ? e.message : String(e)).replace(/(sk-ant-)[\w.-]{8,}/g, "<hidden>"));
+      throw new HttpError(502, "The AI service could not be reached. Try again, or fill the form by hand.");
+    }
+    const parsed = aiExtractionSchema.safeParse(raw);
+    if (!parsed.success) {
+      console.error("[ai-invoice] bad shape", parsed.error.issues.slice(0, 3));
+      throw new HttpError(502, "The AI answer was not in the expected shape. Please try again or rephrase.");
+    }
+    return parsed.data;
+  }
   let res: Anthropic.Message;
   try {
     res = await anthropic().messages.create({
