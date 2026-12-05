@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { Providers } from "@/components/providers";
@@ -10,6 +10,8 @@ export const metadata: Metadata = {
   title: { default: "Nexora Employee Portal", template: "%s · Nexora Portal" },
   description: "Everything you need for work, in one place.",
 };
+
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: [{ media: "(prefers-color-scheme: light)", color: "#ffffff" }, { media: "(prefers-color-scheme: dark)", color: "#131826" }] };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

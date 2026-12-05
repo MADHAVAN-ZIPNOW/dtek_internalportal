@@ -1,1 +1,9 @@
-{ "android": { "versionCode": 1, "versionName": "1.0.0", "url": "/downloads/dtek-portal.apk", "notes": "First version of the DTEK Portal app.", "required": false } }
+{
+    "android":  {
+                    "url":  "/downloads/dtek-portal.apk",
+                    "versionCode":  2,
+                    "versionName":  "1.1.0",
+                    "required":  false,
+                    "notes":  "In-app update: downloads inside the app with progress, then opens the installer."
+                }
+}

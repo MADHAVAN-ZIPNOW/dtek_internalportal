@@ -90,7 +90,7 @@ function Notifications() {
         {!!data?.unread && <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-bad px-1 text-[10px] font-bold text-white">{data.unread > 9 ? "9+" : data.unread}</span>}
       </button>
       {open && (
-        <div className="pop absolute right-0 z-40 mt-2 w-[min(92vw,380px)] overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl">
+        <div className="pop absolute right-0 z-40 mt-2 w-[min(92vw,380px)] max-sm:fixed max-sm:inset-x-3 max-sm:top-[3.75rem] max-sm:w-auto overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl">
           <div className="flex items-center justify-between border-b border-line px-4 py-3">
             <span className="text-sm font-semibold">Notifications</span>
             <button onClick={markAll} className="text-xs font-medium text-brand hover:underline">Mark all read</button>
@@ -129,7 +129,7 @@ function ProfileMenu() {
     <div ref={ref} className="relative">
       <button onClick={() => setOpen(!open)} aria-label="Account menu" aria-expanded={open} className="flex items-center gap-2 rounded-full p-0.5 pr-2 hover:bg-surface2"><Avatar name={user.name} size={34} /></button>
       {open && (
-        <div className="pop absolute right-0 z-40 mt-2 w-64 overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl">
+        <div className="pop absolute right-0 z-40 mt-2 w-[min(16rem,calc(100vw-1.5rem))] overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl">
           <div className="border-b border-line px-4 py-3">
             <p className="truncate text-sm font-semibold">{user.name}</p>
             <p className="truncate text-xs text-muted">{user.email}</p>
@@ -184,6 +184,7 @@ export function Shell({ children, brandName = "Nexora", hidden = [] }: { childre
     window.addEventListener("keydown", k);
     return () => window.removeEventListener("keydown", k);
   }, []);
+  React.useEffect(() => { if (!mobile) return; const p = document.body.style.overflow; document.body.style.overflow = "hidden"; return () => { document.body.style.overflow = p; }; }, [mobile]);
   const toggle = () => { setCollapsed(!collapsed); try { localStorage.setItem("nx_collapsed", collapsed ? "0" : "1"); } catch { /* ignore */ } };
 
   return (
@@ -200,8 +201,8 @@ export function Shell({ children, brandName = "Nexora", hidden = [] }: { childre
 
       {mobile && (
         <div className="fixed inset-0 z-50 lg:hidden" onMouseDown={(e) => e.target === e.currentTarget && setMobile(false)}>
-          <div className="absolute inset-0 bg-black/50" />
-          <aside className="slide-in relative flex h-full w-72 flex-col bg-surface" style={{ animationDirection: "normal" }}>
+          <div className="absolute inset-0 bg-black/50 backdrop-blur-[2px]" />
+          <aside className="slide-in-left relative flex h-full w-[min(18rem,85vw)] flex-col bg-surface pb-[env(safe-area-inset-bottom)] shadow-2xl">
             <div className="flex h-16 items-center justify-between px-4"><Brand name={brandName} /><button onClick={() => setMobile(false)} aria-label="Close menu" className="rounded-md p-1 text-muted"><X className="h-5 w-5" /></button></div>
             <Sidebar collapsed={false} onNavigate={() => setMobile(false)} hidden={hidden} />
           </aside>
@@ -209,13 +210,13 @@ export function Shell({ children, brandName = "Nexora", hidden = [] }: { childre
       )}
 
       <div className={cn("transition-[padding] duration-200", collapsed ? "lg:pl-[72px]" : "lg:pl-64")}>
-        <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-line bg-surface/80 px-4 backdrop-blur-md sm:px-6">
-          <button onClick={() => setMobile(true)} aria-label="Open menu" className="rounded-lg p-2 text-muted hover:bg-surface2 lg:hidden"><Menu className="h-5 w-5" /></button>
-          <button onClick={() => setPalette(true)} className="flex h-10 w-full max-w-md items-center gap-2 rounded-lg border border-line bg-surface2/60 px-3 text-sm text-muted transition-colors hover:border-muted/50">
+        <header className="sticky top-0 z-20 flex h-14 items-center gap-2 border-b border-line bg-surface/90 px-3 pt-[env(safe-area-inset-top)] backdrop-blur-md sm:h-16 sm:gap-3 sm:px-6 lg:px-8">
+          <button onClick={() => setMobile(true)} aria-label="Open menu" className="-ml-1 shrink-0 rounded-lg p-2.5 text-muted hover:bg-surface2 lg:hidden"><Menu className="h-5 w-5" /></button>
+          <button onClick={() => setPalette(true)} className="flex h-10 min-w-0 flex-1 max-w-md items-center gap-2 rounded-lg border border-line bg-surface2/60 px-3 text-sm text-muted transition-colors hover:border-muted/50">
             <Search className="h-4 w-4" aria-hidden /><span className="flex-1 truncate text-left"><span className="sm:hidden">Search…</span><span className="hidden sm:inline">Search people, documents, tickets…</span></span>
             <kbd className="hidden rounded border border-line bg-surface px-1.5 py-0.5 text-[11px] sm:block">Ctrl K</kbd>
           </button>
-          <div className="ml-auto flex items-center gap-1"><ThemeToggle /><Notifications /><ProfileMenu /></div>
+          <div className="ml-auto flex shrink-0 items-center sm:gap-1"><ThemeToggle /><Notifications /><ProfileMenu /></div>
         </header>
         <PagedMain>{children}</PagedMain>
       </div>

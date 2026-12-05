@@ -43,12 +43,12 @@ export function Assistant() {
   return (
     <>
       {!open && (
-        <button onClick={() => setOpen(true)} aria-label="Open assistant" className="fixed bottom-5 right-5 z-40 flex h-12 items-center gap-2 rounded-full bg-brand px-4 text-sm font-medium text-white shadow-lg hover:bg-brand-strong dark:text-[#0b0e17]">
-          <Sparkles className="h-5 w-5" /> Ask Claude
+        <button onClick={() => setOpen(true)} aria-label="Open assistant" className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 z-40 flex h-12 items-center gap-2 rounded-full bg-brand px-3.5 text-sm font-medium sm:bottom-5 sm:right-5 sm:px-4 text-white shadow-lg hover:bg-brand-strong dark:text-[#0b0e17]">
+          <Sparkles className="h-5 w-5" /> <span className="max-sm:sr-only">Ask Claude</span>
         </button>
       )}
       {open && (
-        <div className="fixed bottom-5 right-5 z-50 flex h-[min(620px,calc(100vh-40px))] w-[min(400px,calc(100vw-24px))] flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl" role="dialog" aria-label="Assistant">
+        <div className="sheet-up fixed inset-0 z-50 flex flex-col overflow-hidden bg-surface pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] sm:inset-auto sm:bottom-5 sm:right-5 sm:h-[min(620px,calc(100dvh-40px))] sm:w-[400px] sm:rounded-2xl sm:border sm:border-line sm:p-0 sm:shadow-2xl" role="dialog" aria-label="Assistant">
           <div className="flex items-center justify-between border-b border-line px-4 py-3">
             <div className="flex items-center gap-2 font-semibold text-ink"><Sparkles className="h-4 w-4 text-brand" /> Ask Claude</div>
             <button onClick={() => setOpen(false)} aria-label="Close" className="rounded-md p-1 text-muted hover:bg-surface2"><X className="h-4 w-4" /></button>

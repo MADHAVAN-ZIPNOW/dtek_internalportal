@@ -7,7 +7,7 @@ import * as React from "react";
  */
 export function PagedMain({ children }: { children: React.ReactNode }) {
   return (
-    <main id="main" className="mx-auto w-full max-w-[1400px] px-4 pb-12 pt-6 sm:px-6">
+    <main id="main" className="mx-auto w-full max-w-[1400px] px-4 pb-28 pt-5 sm:px-6 sm:pb-16 sm:pt-6 lg:px-8 [&>*+*]:mt-0">
       {children}
     </main>
   );
