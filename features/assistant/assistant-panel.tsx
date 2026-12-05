@@ -11,6 +11,27 @@ type Status = { ready: boolean; isAdmin: boolean; managedIn: string | null; acti
 const IDEAS = ["How many leave days do I have left?", "What can my role do in this portal?", "Which holidays are coming up?", "How do I raise an IT ticket?"];
 
 /** Floating assistant: answers about the portal and the signed-in person's own data (read-only; permissions enforced on the server). */
+/** Small, safe formatter for the assistant's replies: **bold**, `code` and "- " bullets. Plain React nodes only, never raw HTML. */
+function inline(t: string): React.ReactNode[] {
+  return t.split(/(\*\*[^*]+\*\*|`[^`]+`)/g).filter(Boolean).map((p, i) =>
+    p.startsWith("**") && p.endsWith("**") ? <strong key={i} className="font-semibold">{p.slice(2, -2)}</strong>
+    : p.startsWith("`") && p.endsWith("`") ? <span key={i} className="font-medium">{p.slice(1, -1)}</span> : <React.Fragment key={i}>{p}</React.Fragment>);
+}
+function RichText({ text }: { text: string }) {
+  const blocks: React.ReactNode[] = [];
+  let list: string[] = [];
+  const flush = () => { if (list.length) { blocks.push(<ul key={`l${blocks.length}`} className="my-1 list-disc space-y-0.5 pl-5">{list.map((x, i) => <li key={i}>{inline(x)}</li>)}</ul>); list = []; } };
+  text.split(/\r?\n/).forEach((line) => {
+    const m = /^\s*(?:[-*•]|\d+[.)])\s+(.*)$/.exec(line);
+    if (m) { list.push(m[1]!); return; }
+    flush();
+    const h = line.replace(/^#{1,6}\s+/, "").trim();
+    if (h) blocks.push(<p key={`p${blocks.length}`} className="[&:not(:first-child)]:mt-2">{inline(h)}</p>);
+  });
+  flush();
+  return <>{blocks}</>;
+}
+
 export function Assistant() {
   const [open, setOpen] = React.useState(false);
   const [msgs, setMsgs] = React.useState<Msg[]>([]);
@@ -69,7 +90,7 @@ export function Assistant() {
               </div>
             )}
             {msgs.map((m, i) => (
-              <div key={i} className={cn("max-w-[92%] whitespace-pre-wrap break-words rounded-2xl px-3 py-2 text-sm", m.role === "user" ? "ml-auto bg-brand text-white dark:text-[#0b0e17]" : m.error ? "bg-bad/10 text-bad" : "bg-surface2 text-ink")}>{m.text}</div>
+              <div key={i} className={cn("max-w-[92%] break-words rounded-2xl px-3 py-2 text-sm leading-relaxed", m.role === "user" ? "ml-auto bg-brand text-white dark:text-[#0b0e17]" : m.error ? "bg-bad/10 text-bad" : "bg-surface2 text-ink")}>{m.role === "user" || m.error ? <span className="whitespace-pre-wrap">{m.text}</span> : <RichText text={m.text} />}</div>
             ))}
             {busy && <div className="flex items-center gap-2 text-sm text-muted"><Loader2 className="h-4 w-4 animate-spin" /> Thinking…</div>}
             <div ref={end} />

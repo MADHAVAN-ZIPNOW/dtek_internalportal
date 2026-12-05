@@ -27,7 +27,13 @@ export const LOADERS: Record<string, Loader> = {
   }) },
   my_leave_balances: { run: async (user, a) => balances(user.uid, a?.year ?? nowYear()) },
   my_leave_requests: { run: async (user) => (await myRequests(user.uid)).slice(0, 15).map((r) => ({ type: r.type, startDate: r.startDate, endDate: r.endDate, days: r.days, halfDay: r.halfDay, reason: r.reason, status: r.status, approvals: r.approvals.map((x) => ({ approver: x.approver, decision: x.decision, comment: x.comment })) })) },
-  holidays: { run: async (user, a) => (await holidaysFor(user.uid, a?.year ?? nowYear())).map((h) => ({ name: h.name, date: h.date, optional: h.optional })) },
+  holidays: { run: async (user, a) => {
+    // "Upcoming" must work across New Year: with no year given, return this year and next, and mark which are already past.
+    const years = a?.year ? [a.year] : [nowYear(), nowYear() + 1];
+    const todayKey = new Date().toISOString().slice(0, 10);
+    const rows = (await Promise.all(years.map((y) => holidaysFor(user.uid, y)))).flat().map((h) => ({ name: h.name, date: h.date, optional: h.optional, past: h.date < todayKey }));
+    return rows.length ? rows : { holidays: [], note: `No holidays have been added to the portal for ${years.join(" or ")} yet.` };
+  } },
   my_attendance: { need: "attendance.self", run: async (user, a) => { const n = new Date(); return attendanceMonth(user.uid, a?.year ?? n.getFullYear(), a?.month ?? n.getMonth() + 1); } },
   my_requests: { need: "requests.raise", run: async (user) => {
     const [it, hr] = await Promise.all([
