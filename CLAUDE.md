@@ -22,3 +22,24 @@ Used today by: Finance > Invoices > AI draft (`server/services/finance/ai-invoic
 - Render runs the Dockerfile; the SDK ships a Linux `claude` binary through `npm ci` (optional dependency in the lockfile).
 - Set `CLAUDE_CODE_OAUTH_TOKEN` in Render > dtek-internalportal > Environment. Changing env or pushing redeploys and wipes `uploads/` (free plan).
 - Test locally: set the token in `.env`, leave `ANTHROPIC_API_KEY` empty, draft one invoice, and check extracted values by eye.
+
+## How to deploy via the Render API (no dashboard needed)
+- Service: `dtek-internalportal`, id `srv-dc7t5hu7bikc73eubavg`, https://dtek-internalportal.onrender.com. `autoDeploy` is on, so **every push to `main` already deploys**. Use the API to deploy without a push, set env vars, or watch status.
+- Key: `RENDER_API_KEY` from this project's `.env` if filled; otherwise from `../Automation/Team-Pulse/.env` (the line is `RENDER_API_KEY =` with a space before `=`, so match with `grep -E '^RENDER_API_KEY *='` and strip quotes/CR/spaces). Only use another project's key/token after the user says so. Never print, log or commit a key or token.
+- All calls: `-H "Authorization: Bearer $RK"` against `https://api.render.com/v1`.
+
+```bash
+S=srv-dc7t5hu7bikc73eubavg
+# list env var NAMES (never values)
+curl -s -H "Authorization: Bearer $RK" "https://api.render.com/v1/services/$S/env-vars"
+# set or change one env var (write the JSON body to a temp file so the value never shows in the command line or history)
+curl -X PUT -H "Authorization: Bearer $RK" -H "Content-Type: application/json" -d @body.json "https://api.render.com/v1/services/$S/env-vars/NAME"   # body: {"value":"..."}
+# trigger a deploy (needed after changing an env var; a push deploys by itself)
+curl -X POST -H "Authorization: Bearer $RK" -H "Content-Type: application/json" -d '{"clearCache":"do_not_clear"}' "https://api.render.com/v1/services/$S/deploys"
+# watch: status goes build_in_progress -> update_in_progress -> live (build_failed / update_failed = problem)
+curl -s -H "Authorization: Bearer $RK" "https://api.render.com/v1/services/$S/deploys?limit=1"
+```
+- Setting an env var does NOT redeploy by itself: trigger a deploy afterwards.
+- Every deploy wipes `uploads/` (free plan, no disk) and the site is slow for about a minute. Warn the user before deploying close to a demo.
+- A failed build leaves the previous deploy live. Read logs with `GET /v1/logs?ownerId=...&resource=$S` or the dashboard.
+- Finish by checking the deploy is `live`, then open `/admin/employees` (expect a 307 to login) and test the feature you changed.
