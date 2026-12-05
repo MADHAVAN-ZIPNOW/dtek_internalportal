@@ -67,12 +67,3 @@ body { background: var(--bg); color: var(--text); font-family: var(--font-sans);
 .slide-in { animation: slide-in 0.22s ease-out; }
 @media (prefers-reduced-motion: reduce) { .pop, .slide-in, .skeleton { animation: none; } }
 
-/* ---- No scrolling: every screen is a row of pages exactly as tall as the window (see components/layout/paged-main.tsx) ---- */
-.paged { columns: 1; column-gap: 48px; column-fill: auto; overflow: hidden; width: 100%; }
-.paged :where(.rounded-2xl, .rounded-xl, li, tr, dt, figure, details, form > div) { break-inside: avoid; }
-.paged :where(h1, h2, h3, thead, nav[aria-label="Breadcrumb"]) { break-after: avoid; }
-.paged thead { display: table-header-group; }
-/* tables and cards that scroll or clip by themselves cannot be split across pages, so they must not */
-.paged .overflow-x-auto { overflow: visible !important; }
-.paged .overflow-hidden:has(table) { overflow: visible !important; }
-@media print { .paged { height: auto !important; overflow: visible; columns: auto; } nav[aria-label="Page navigation"] { display: none; } }

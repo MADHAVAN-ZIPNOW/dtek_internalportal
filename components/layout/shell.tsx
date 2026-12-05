@@ -186,7 +186,7 @@ export function Shell({ children, brandName = "Nexora", hidden = [] }: { childre
   const toggle = () => { setCollapsed(!collapsed); try { localStorage.setItem("nx_collapsed", collapsed ? "0" : "1"); } catch { /* ignore */ } };
 
   return (
-    <div className="h-dvh overflow-hidden">
+    <div className="min-h-dvh">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[60] focus:rounded-lg focus:bg-brand focus:px-3 focus:py-2 focus:text-white">Skip to content</a>
       <IdleGuard />
       <aside className={cn("fixed inset-y-0 left-0 z-30 hidden flex-col border-r border-line bg-surface transition-[width] duration-200 lg:flex", collapsed ? "w-[72px]" : "w-64")}>
