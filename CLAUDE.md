@@ -43,3 +43,10 @@ curl -s -H "Authorization: Bearer $RK" "https://api.render.com/v1/services/$S/de
 - Every deploy wipes `uploads/` (free plan, no disk) and the site is slow for about a minute. Warn the user before deploying close to a demo.
 - A failed build leaves the previous deploy live. Read logs with `GET /v1/logs?ownerId=...&resource=$S` or the dashboard.
 - Finish by checking the deploy is `live`, then open `/admin/employees` (expect a 307 to login) and test the feature you changed.
+
+## The Claude assistant (chat panel "Ask Claude" on every portal page)
+- Code: `server/services/assistant/` (accounts, store, tools, chat), `app/api/assistant/{chat,status,account}`, `features/assistant/assistant-panel.tsx` (mounted in `app/(portal)/layout.tsx`).
+- **Accounts like Team-Pulse:** `SHARED_CLAUDE_TOKENS="Name=sk-ant-...;Name=sk-ant-..."` on the server (plus `CLAUDE_CODE_OAUTH_TOKEN` counts as "Default"). An admin (`settings.manage`) picks the account for everybody in the chat panel; only the NAME is saved (system setting `assistant.account`). Tokens never reach a browser.
+- **Read-only, permission-scoped:** the model gets NO built-in tools (no shell/files/web), only the in-process tools in `tools.ts`. Each tool runs as the signed-in person, is offered only if their role allows it, and re-checks inside. Add new tools there, always read-only, always through the existing services.
+- The Claude process gets a minimal environment (no DATABASE_URL, AUTH_SECRET or other tokens), a throw-away config folder, a 120 s timeout, and `ASSISTANT_DAILY_LIMIT` questions per person per day.
+- Next phase: creating PPT/Word files (Claude returns content, our code builds the file with a library).
