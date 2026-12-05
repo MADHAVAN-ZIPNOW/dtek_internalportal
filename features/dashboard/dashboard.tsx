@@ -10,7 +10,7 @@ import { cn, fmtDate, fmtDateTime, timeAgo } from "@/lib/utils";
 type Data = {
   me: { id: string; name: string; designation: string; department: string; location: string; manager: { id: string; name: string } | null; employeeCode: string };
   balances: { id: string; type: string; code: string; color: string; total: number; used: number; left: number }[];
-  attendance: { today: { kind: string; checkIn: string | null; checkOut: string | null } | null; daysPresent: number; avgHours: number };
+  attendance: { dayOff?: string | null; today: { kind: string; checkIn: string | null; checkOut: string | null } | null; daysPresent: number; avgHours: number };
   holidays: { id: string; name: string; date: string; optional: boolean }[];
   events: { id: string; title: string; startsAt: string; location: string; optional: boolean; registered: boolean; going: number }[];
   announcements: { id: string; title: string; body: string; imageUrl: string; pinned: boolean; featured: boolean; publishAt: string }[];
@@ -88,8 +88,8 @@ export function Dashboard() {
         </div>
         <div className="flex items-center gap-2 rounded-xl border border-line bg-surface px-4 py-2.5 text-sm shadow-card">
           <Clock className="h-4 w-4 text-brand" />
-          {t?.checkIn ? <span>Checked in at <b>{new Date(t.checkIn).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</b>{t.checkOut ? ` · out ${new Date(t.checkOut).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : ""}</span> : <span>You have not checked in today</span>}
-          <Link href="/attendance" className="ml-2 font-medium text-brand hover:underline">{t?.checkIn && !t.checkOut ? "Check out" : t?.checkIn ? "View" : "Check in"}</Link>
+          {t?.checkIn ? <span>Checked in at <b>{new Date(t.checkIn).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</b>{t.checkOut ? ` · out ${new Date(t.checkOut).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : ""}</span> : data.attendance.dayOff ? <span>{data.attendance.dayOff}</span> : <span>You have not checked in today</span>}
+          <Link href="/attendance" className="ml-2 font-medium text-brand hover:underline">{t?.checkIn && !t.checkOut ? "Check out" : t?.checkIn || data.attendance.dayOff ? "View" : "Check in"}</Link>
         </div>
       </div>
 

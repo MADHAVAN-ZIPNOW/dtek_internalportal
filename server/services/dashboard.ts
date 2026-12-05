@@ -1,3 +1,4 @@
+import { today as attendanceToday } from "./attendance";
 import { db } from "@/lib/db";
 import { can, type RoleKey } from "@/lib/rbac";
 import { startOfDay } from "@/lib/utils";
@@ -12,7 +13,7 @@ export async function dashboardFor(userId: string, roles: RoleKey[]) {
   const isManager = can(roles, "approvals.decide");
   const team = isManager ? await reportIds(userId) : [];
 
-  const [me, balances, pendingByType, todayRow, month, holidays, events, announcements, docs, openTickets, openRequests, mustAck, pendingLeave, pendingReg, ackDone] = await Promise.all([
+  const [me, balances, pendingByType, todayRow, month, holidays, events, announcements, docs, openTickets, openRequests, mustAck, pendingLeave, pendingReg, ackDone, dayInfo] = await Promise.all([
     db.user.findUnique({ where: { id: userId }, include: { profile: { include: { department: true, designation: true, location: true, manager: { include: { user: { select: { name: true, id: true } } } } } } } }),
     db.leaveBalance.findMany({ where: { userId, year }, include: { leaveType: true }, orderBy: { leaveType: { name: "asc" } } }),
     db.leaveRequest.groupBy({ by: ["leaveTypeId"], where: { userId, status: "PENDING" }, _sum: { days: true } }),
@@ -28,6 +29,7 @@ export async function dashboardFor(userId: string, roles: RoleKey[]) {
     isManager ? db.leaveRequest.findMany({ where: { userId: { in: team }, status: "PENDING" }, include: { user: { select: { name: true } }, leaveType: true }, orderBy: { createdAt: "asc" }, take: 5 }) : Promise.resolve([]),
     isManager ? db.regularizationRequest.count({ where: { userId: { in: team }, status: "PENDING" } }) : Promise.resolve(0),
     db.documentAcknowledgement.findMany({ where: { userId }, select: { documentId: true, version: true } }),
+    attendanceToday(userId),
   ]);
 
   const visible = (aud: string[]) => !aud.length || aud.some((r) => roles.includes(r as RoleKey)) || roles.includes("SUPER_ADMIN") || (roles.includes("HR_ADMIN") && can(roles, "content.manage"));
@@ -38,7 +40,7 @@ export async function dashboardFor(userId: string, roles: RoleKey[]) {
   return {
     me: me && { id: me.id, name: me.name, designation: me.profile?.designation.title ?? "", department: me.profile?.department.name ?? "", location: me.profile?.location.name ?? "", manager: me.profile?.manager?.user ?? null, employeeCode: me.profile?.employeeCode ?? "" },
     balances: balances.map((b) => ({ id: b.id, type: b.leaveType.name, code: b.leaveType.code, color: b.leaveType.color, total: b.total, used: b.used, left: b.total - b.used - (pending.get(b.leaveTypeId) ?? 0) })),
-    attendance: { today: todayRow ? { kind: todayRow.kind, checkIn: todayRow.checkIn, checkOut: todayRow.checkOut } : null, daysPresent: present, avgHours: hours.length ? Math.round((hours.reduce((a, b) => a + b, 0) / hours.length) * 10) / 10 : 0 },
+    attendance: { dayOff: dayInfo.onLeave ? `On approved leave: ${dayInfo.onLeave}` : dayInfo.holiday ? `Holiday: ${dayInfo.holiday}` : dayInfo.weekend ? "Weekend" : null, today: todayRow ? { kind: todayRow.kind, checkIn: todayRow.checkIn, checkOut: todayRow.checkOut } : null, daysPresent: present, avgHours: hours.length ? Math.round((hours.reduce((a, b) => a + b, 0) / hours.length) * 10) / 10 : 0 },
     holidays: holidays.map((h) => ({ id: h.id, name: h.name, date: h.date, optional: h.optional })),
     events: events.map((e) => ({ id: e.id, title: e.title, startsAt: e.startsAt, location: e.location, optional: e.optional, registered: e.registrations.length > 0, going: e._count.registrations })),
     announcements: announcements.filter((a) => visible(a.audience)).slice(0, 6).map((a) => ({ id: a.id, title: a.title, body: a.body, imageUrl: a.imageUrl, pinned: a.pinned, featured: a.featured, publishAt: a.publishAt })),
