@@ -166,3 +166,32 @@ export async function team(user: SessionUser) {
     leaves: leaves.map((l) => ({ id: l.id, userId: l.userId, name: nm[l.userId] ?? "", type: l.leaveType.name, color: l.leaveType.color, status: l.status, startDate: keyOf(l.startDate), endDate: keyOf(l.endDate), days: l.days })),
   };
 }
+
+/* ---------- whole company (HR and Super Admin) ---------- */
+export type CompanyStatus = "IN_OFFICE" | "WFH" | "ON_LEAVE" | "HOLIDAY" | "WEEKEND" | "NOT_IN_YET" | "CHECKED_OUT";
+/** Everyone's status today plus each person's summary for the chosen month. Heavier than team(), so it is HR-only and done in small batches. */
+export async function everyone(year: number, m: number) {
+  const now = todayKey();
+  const profiles = await db.employeeProfile.findMany({
+    where: { user: { status: { not: "INACTIVE" } } },
+    select: { id: true, userId: true, user: { select: { name: true } }, designation: { select: { title: true } }, department: { select: { name: true } } },
+    orderBy: { user: { name: "asc" } },
+  });
+  const members: { id: string; userId: string; name: string; designation: string; department: string; status: CompanyStatus; checkIn: string | null; checkOut: string | null; present: number; wfh: number; leave: number; halfDay: number; absent: number; avgHours: number }[] = [];
+  for (let i = 0; i < profiles.length; i += 15) {
+    const chunk = await Promise.all(profiles.slice(i, i + 15).map(async (p) => {
+      const [t, mo] = await Promise.all([today(p.userId), month(p.userId, year, m)]);
+      let status: CompanyStatus = "NOT_IN_YET";
+      if (t.onLeave) status = "ON_LEAVE";
+      else if (t.record?.checkIn) status = t.record.checkOut ? "CHECKED_OUT" : t.record.kind === "WFH" ? "WFH" : "IN_OFFICE";
+      else if (t.holiday) status = "HOLIDAY";
+      else if (t.weekend) status = "WEEKEND";
+      const sm = mo.summary;
+      return { id: p.id, userId: p.userId, name: p.user.name, designation: p.designation.title, department: p.department.name, status, checkIn: t.record?.checkIn ?? null, checkOut: t.record?.checkOut ?? null, present: sm.present, wfh: sm.wfh, leave: sm.leave, halfDay: sm.halfDay, absent: sm.absent, avgHours: sm.avgHours };
+    }));
+    members.push(...chunk);
+  }
+  const count = (st: CompanyStatus) => members.filter((x) => x.status === st).length;
+  return { date: now, month: { year, month: m }, members, today: { inOffice: count("IN_OFFICE") + count("CHECKED_OUT"), wfh: count("WFH"), onLeave: count("ON_LEAVE"), notIn: count("NOT_IN_YET"), total: members.length } };
+}
+

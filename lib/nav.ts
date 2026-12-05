@@ -44,6 +44,7 @@ export const NAV: NavSection[] = [
       { href: "/admin/content", label: "Content management", icon: Megaphone, need: "content.manage" },
       { href: "/admin/leave", label: "Leave policy & workflows", icon: CalendarDays, need: "hr.manage" },
       { href: "/admin/hr", label: "HR request queue", icon: Briefcase, need: "hr.manage" },
+      { href: "/admin/attendance", label: "Company attendance", icon: Clock, need: "hr.manage" },
       { href: "/admin/devices", label: "Attendance devices", icon: Fingerprint, need: "hr.manage" },
       { href: "/admin/it", label: "IT service desk", icon: Laptop, need: "it.manage" },
       { href: "/admin/finance", label: "Finance", icon: Landmark, need: "finance.view" },

@@ -56,6 +56,7 @@ export const ROUTE_RULES: { prefix: string; need: Permission }[] = [
   { prefix: "/admin/leave", need: "hr.manage" },
   { prefix: "/admin/hr", need: "hr.manage" },
   { prefix: "/admin/devices", need: "hr.manage" },
+  { prefix: "/admin/attendance", need: "hr.manage" },
   { prefix: "/admin/it", need: "it.manage" },
   { prefix: "/admin/finance", need: "finance.view" },
   { prefix: "/api/admin/finance", need: "finance.view" },
