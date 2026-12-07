@@ -35,6 +35,12 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
           ))}
         </div>
 
+        {/* wide screens: the banner fills the free space on the right and slowly pans across the picture */}
+        <div aria-hidden className="banner-side auth-rise overflow-hidden rounded-3xl shadow-[0_24px_60px_-20px_rgba(37,99,235,0.5)] ring-1 ring-blue-200/70" style={{ "--d": "0.3s" } as React.CSSProperties}>
+          <div className="banner-side-img" />
+          <div className="banner-sweep" />
+        </div>
+
         <div className="auth-rise relative flex items-center gap-3" style={{ "--d": "0s" } as React.CSSProperties}>
           <span className="logo-shine flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-lg font-bold text-white shadow-lg" style={{ background: `linear-gradient(135deg, ${accent}, ${accent}aa)` }}>{initial}</span>
           <div className="min-w-0 leading-tight"><p className="line-clamp-2 break-words text-lg font-semibold tracking-tight text-slate-900">{name}</p><p className="text-xs uppercase tracking-[0.18em] text-slate-500">Employee Portal</p></div>
@@ -42,7 +48,7 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
 
         <div className="relative">
           {/* the company banner, brought to life: robots float, the rocket lifts off, light sweeps across */}
-          <div className="auth-rise banner-wrap mb-8 hidden overflow-hidden rounded-3xl shadow-[0_20px_50px_-20px_rgba(37,99,235,0.45)] ring-1 ring-blue-200/70 [@media(min-height:800px)]:block" style={{ "--d": "0.1s" } as React.CSSProperties}>
+          <div className="auth-rise banner-wrap banner-top mb-8 overflow-hidden rounded-3xl shadow-[0_20px_50px_-20px_rgba(37,99,235,0.45)] ring-1 ring-blue-200/70" style={{ "--d": "0.1s" } as React.CSSProperties}>
             <div role="img" aria-label="Build, Learn, Innovate" className="banner-layer banner-base" />
             <div aria-hidden className="banner-layer banner-left" />
             <div aria-hidden className="banner-layer banner-right" />
