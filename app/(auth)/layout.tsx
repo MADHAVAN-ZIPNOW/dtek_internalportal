@@ -49,10 +49,13 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
             <div aria-hidden className="banner-sweep" />
           </div>
 
-          <div className="max-w-lg">
+          {/* the banner above is untouched; on wide screens the text sits in two columns so the right-hand space is used */}
+          <div className="grid gap-x-12 gap-y-6 min-[1700px]:grid-cols-2 min-[1700px]:items-center">
+            <div className="max-w-lg">
             <h1 className="auth-rise text-[2.4rem] font-semibold leading-[1.1] tracking-tight text-slate-900" style={{ "--d": "0.2s" } as React.CSSProperties}>Everything for work,<br /><span className="text-shimmer-dark">in one secure place.</span></h1>
             <p className="auth-rise mt-4 max-w-md text-[16px] leading-relaxed text-slate-600" style={{ "--d": "0.3s" } as React.CSSProperties}>Sign in to manage your day at {name}: time off, payslips, requests and the people you work with.</p>
-            <ul className="auth-points mt-7 grid gap-3">
+            </div>
+            <ul className="auth-points grid gap-3 min-[1700px]:max-w-md">
               {POINTS.map(({ icon: Icon, title, text }, i) => (
                 <li key={title} className="auth-slide group flex items-start gap-4" style={{ "--d": `${0.4 + i * 0.12}s` } as React.CSSProperties}>
                   <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white shadow-sm ring-1 ring-blue-100 transition-all duration-300 group-hover:scale-110" style={{ color: accent }}><Icon className="h-[18px] w-[18px]" aria-hidden /></span>
