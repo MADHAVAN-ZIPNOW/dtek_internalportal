@@ -176,36 +176,18 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
 .particle { opacity: 0; box-shadow: 0 0 10px 2px rgb(255 255 255 / 0.5); animation: particle-up var(--dur, 12s) linear infinite; animation-delay: var(--del, 0s); }
 
 
-/* sign-in illustration */
-.il-orbit, .il-glow, .il-float, .il-tick, .il-line, .il-pill, .il-bell, .il-ping, .il-head, .il-blink, .il-bar, .il-type, .il-steam, .il-plant, .il-twinkle { transform-box: fill-box; }
-@keyframes il-spin { to { transform: rotate(360deg); } }
-.il-orbit { transform-origin: center; animation: il-spin 60s linear infinite; }
-@keyframes il-glow { 0%, 100% { opacity: 0.6; transform: scaleX(0.9); } 50% { opacity: 1; transform: scaleX(1.05); } }
-.il-glow { transform-origin: center; animation: il-glow 4s ease-in-out infinite; }
-@keyframes il-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
-.il-float { animation: il-float 5s ease-in-out infinite; }
-@keyframes il-draw { 0%, 15% { stroke-dashoffset: 1; } 45%, 85% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: 1; } }
-.il-tick { stroke-dasharray: 1; animation: il-draw 4s ease-in-out infinite; }
-@keyframes il-line { 0%, 100% { transform: scaleX(0.35); opacity: 0.5; } 50% { transform: scaleX(1); opacity: 1; } }
-.il-line { transform-origin: left; animation: il-line 3s ease-in-out infinite; }
-@keyframes il-pill { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
-.il-pill { transform-origin: left; animation: il-pill 2s ease-in-out infinite; }
-@keyframes il-ring { 0%, 55%, 100% { transform: rotate(0); } 62% { transform: rotate(16deg); } 70% { transform: rotate(-14deg); } 78% { transform: rotate(10deg); } 86% { transform: rotate(-6deg); } }
-.il-bell { transform-origin: 50% 0; animation: il-ring 3.5s ease-in-out infinite; }
-@keyframes il-ping { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.5); opacity: 0.55; } }
-.il-ping { transform-origin: center; animation: il-ping 1.6s ease-in-out infinite; }
-@keyframes il-nod { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(2px) rotate(-1.5deg); } }
-.il-head { transform-origin: 50% 100%; animation: il-nod 3s ease-in-out infinite; }
-@keyframes il-blink { 0%, 92%, 100% { transform: scaleY(1); } 96% { transform: scaleY(0.1); } }
-.il-blink { transform-origin: center; animation: il-blink 4s infinite; }
-@keyframes il-bar { 0%, 100% { transform: scaleY(0.45); } 50% { transform: scaleY(1); } }
-.il-bar { transform-origin: bottom; animation: il-bar 2.4s ease-in-out infinite; }
-@keyframes il-type { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
-.il-type { animation: il-type 0.36s ease-in-out infinite; }
-@keyframes il-steam { 0% { transform: translateY(6px); opacity: 0; } 40% { opacity: 0.8; } 100% { transform: translateY(-14px); opacity: 0; } }
-.il-steam { animation: il-steam 2.4s ease-out infinite; }
-@keyframes il-sway { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
-.il-plant { transform-origin: 50% 100%; animation: il-sway 4s ease-in-out infinite; }
-@keyframes il-twinkle { 0%, 100% { transform: scale(0.3); opacity: 0.2; } 50% { transform: scale(1); opacity: 1; } }
-.il-twinkle { transform-origin: center; animation: il-twinkle 2.6s ease-in-out infinite; }
-@media (prefers-reduced-motion: reduce) { [class^="il-"], [class*=" il-"] { animation: none !important; } .il-tick { stroke-dashoffset: 0; } }
+/* sign-in banner (public/auth/banner.webp, 4:1): three stacked copies of the same picture. The base stands still; the left copy (robots) and the right copy
+   (rocket and reading robot) are masked to their half and float on their own, so the picture looks alive without a GIF file. */
+.banner-wrap { position: relative; aspect-ratio: 4 / 1; }
+.banner-layer { position: absolute; inset: 0; background: url(/auth/banner.webp) center / cover no-repeat; }
+.banner-left { -webkit-mask-image: linear-gradient(90deg, #000 0 41.3%, transparent 42.4%); mask-image: linear-gradient(90deg, #000 0 41.3%, transparent 42.4%); animation: banner-bob-a 4.5s ease-in-out infinite; }
+.banner-right { -webkit-mask-image: linear-gradient(90deg, transparent 68%, #000 70.5% 100%); mask-image: linear-gradient(90deg, transparent 68%, #000 70.5% 100%); animation: banner-bob-b 5.5s ease-in-out infinite; }
+@keyframes banner-bob-a { 0%, 100% { transform: translateY(0) scale(1.03); } 50% { transform: translateY(-5%) scale(1.03); } }
+@keyframes banner-bob-b { 0%, 100% { transform: translateY(0) scale(1.03); } 50% { transform: translateY(-7%) scale(1.03); } }
+.banner-base { animation: banner-drift 16s ease-in-out infinite alternate; }
+@keyframes banner-drift { from { transform: scale(1.03) translateX(-0.8%); } to { transform: scale(1.06) translateX(0.8%); } }
+.banner-sweep { position: absolute; inset: 0; background: linear-gradient(105deg, transparent 40%, rgb(255 255 255 / 0.55) 50%, transparent 60%); transform: translateX(-120%); animation: banner-sweep 6s ease-in-out 1.2s infinite; pointer-events: none; }
+@keyframes banner-sweep { 0%, 55% { transform: translateX(-120%); } 100% { transform: translateX(120%); } }
+.particle-light { background: var(--brand); box-shadow: 0 0 10px 2px color-mix(in srgb, var(--brand) 45%, transparent); }
+.text-shimmer-dark { background: linear-gradient(90deg, #64748b 20%, var(--brand) 40%, #64748b 60%); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: text-shimmer 4s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .banner-layer, .banner-sweep, .text-shimmer-dark { animation: none !important; } .banner-left, .banner-right { display: none; } .text-shimmer-dark { color: #64748b; background: none; } }

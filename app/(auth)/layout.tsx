@@ -1,6 +1,5 @@
 import { CalendarCheck, FileText, LifeBuoy, Lock, Users } from "lucide-react";
 import { db } from "@/lib/db";
-import { HeroIllustration } from "./hero-illustration";
 
 /** Company name and accent colour come from Admin → System settings, so this page always carries your own branding. */
 async function brand() {
@@ -26,41 +25,45 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
   const initial = name.slice(0, 1).toUpperCase();
   return (
     <div className="grid min-h-screen bg-bg lg:grid-cols-[1.1fr_1fr]" style={{ "--brand": accent, "--brand-strong": accent } as React.CSSProperties}>
-      <aside className="relative hidden overflow-hidden bg-[#070b1c] text-white lg:flex lg:flex-col lg:justify-between lg:p-14">
-        {/* soft colour glows and a faint grid, all in the company accent */}
-        <div aria-hidden className="absolute inset-0" style={{ background: `radial-gradient(60% 50% at 15% 0%, ${accent}66 0%, transparent 70%), radial-gradient(55% 45% at 100% 100%, ${accent}40 0%, transparent 70%)` }} />
-        <div aria-hidden className="orb absolute -left-24 top-1/4 h-80 w-80 rounded-full blur-3xl" style={{ background: `${accent}55` }} />
-        <div aria-hidden className="orb orb-b absolute -right-20 bottom-10 h-96 w-96 rounded-full blur-3xl" style={{ background: `${accent}40` }} />
-        <div aria-hidden className="grid-pan absolute inset-0 opacity-[0.07]" style={{ backgroundImage: "linear-gradient(#fff 1px, transparent 1px), linear-gradient(90deg, #fff 1px, transparent 1px)", backgroundSize: "48px 48px", maskImage: "radial-gradient(ellipse at 30% 30%, #000 20%, transparent 75%)", WebkitMaskImage: "radial-gradient(ellipse at 30% 30%, #000 20%, transparent 75%)" }} />
-
-        {/* rising glowing particles */}
+      <aside className="relative hidden overflow-hidden text-slate-800 lg:flex lg:flex-col lg:justify-between lg:p-12" style={{ background: "linear-gradient(160deg, #e8f1ff 0%, #f7faff 55%, #e3eeff 100%)" }}>
+        {/* soft drifting colour and rising specks, in the company accent */}
+        <div aria-hidden className="orb absolute -left-24 top-1/4 h-80 w-80 rounded-full blur-3xl" style={{ background: `${accent}26` }} />
+        <div aria-hidden className="orb orb-b absolute -right-20 bottom-10 h-96 w-96 rounded-full blur-3xl" style={{ background: "#3b82f633" }} />
         <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
-          {Array.from({ length: 16 }, (_, i) => (
-            <span key={i} className="particle absolute bottom-0 rounded-full bg-white" style={{ left: `${(i * 37 + 8) % 100}%`, width: 3 + (i % 4) * 2, height: 3 + (i % 4) * 2, "--dur": `${9 + (i % 5) * 2.5}s`, "--del": `${-(i * 1.7)}s` } as React.CSSProperties} />
+          {Array.from({ length: 14 }, (_, i) => (
+            <span key={i} className="particle particle-light absolute bottom-0 rounded-full" style={{ left: `${(i * 37 + 8) % 100}%`, width: 4 + (i % 4) * 2, height: 4 + (i % 4) * 2, "--dur": `${9 + (i % 5) * 2.5}s`, "--del": `${-(i * 1.7)}s` } as React.CSSProperties} />
           ))}
         </div>
-        {/* looping animated illustration (wide screens) */}
-        <HeroIllustration className="pointer-events-none absolute right-6 top-1/2 hidden w-[min(26vw,420px)] -translate-y-1/2 min-[1280px]:block" />
 
         <div className="auth-rise relative flex items-center gap-3" style={{ "--d": "0s" } as React.CSSProperties}>
-          <span className="logo-shine flex h-11 w-11 items-center justify-center rounded-xl text-lg font-bold shadow-lg ring-1 ring-white/20" style={{ background: `linear-gradient(135deg, ${accent}, ${accent}aa)` }}>{initial}</span>
-          <div className="min-w-0 leading-tight"><p className="line-clamp-2 break-words text-lg font-semibold tracking-tight">{name}</p><p className="text-xs uppercase tracking-[0.18em] text-white/50">Employee Portal</p></div>
+          <span className="logo-shine flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-lg font-bold text-white shadow-lg" style={{ background: `linear-gradient(135deg, ${accent}, ${accent}aa)` }}>{initial}</span>
+          <div className="min-w-0 leading-tight"><p className="line-clamp-2 break-words text-lg font-semibold tracking-tight text-slate-900">{name}</p><p className="text-xs uppercase tracking-[0.18em] text-slate-500">Employee Portal</p></div>
         </div>
 
-        <div className="relative max-w-lg">
-          <h1 className="auth-rise text-[2.6rem] font-semibold leading-[1.1] tracking-tight" style={{ "--d": "0.1s" } as React.CSSProperties}>Everything for work,<br /><span className="text-shimmer">in one secure place.</span></h1>
-          <p className="auth-rise mt-5 max-w-md text-[17px] leading-relaxed text-white/70" style={{ "--d": "0.2s" } as React.CSSProperties}>Sign in to manage your day at {name}: time off, payslips, requests and the people you work with.</p>
-          <ul className="mt-10 grid gap-5">
-            {POINTS.map(({ icon: Icon, title, text }, i) => (
-              <li key={title} className="auth-slide group flex items-start gap-4" style={{ "--d": `${0.35 + i * 0.12}s` } as React.CSSProperties}>
-                <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/[0.07] ring-1 ring-white/15 backdrop-blur transition-all duration-300 group-hover:scale-110 group-hover:bg-white/15"><Icon className="h-[18px] w-[18px] text-white/90" aria-hidden /></span>
-                <span><span className="block text-[15px] font-medium">{title}</span><span className="block text-sm text-white/55">{text}</span></span>
-              </li>
-            ))}
-          </ul>
+        <div className="relative">
+          {/* the company banner, brought to life: robots float, the rocket lifts off, light sweeps across */}
+          <div className="auth-rise banner-wrap mb-8 hidden overflow-hidden rounded-3xl shadow-[0_20px_50px_-20px_rgba(37,99,235,0.45)] ring-1 ring-blue-200/70 [@media(min-height:800px)]:block" style={{ "--d": "0.1s" } as React.CSSProperties}>
+            <div role="img" aria-label="Build, Learn, Innovate" className="banner-layer banner-base" />
+            <div aria-hidden className="banner-layer banner-left" />
+            <div aria-hidden className="banner-layer banner-right" />
+            <div aria-hidden className="banner-sweep" />
+          </div>
+
+          <div className="max-w-lg">
+            <h1 className="auth-rise text-[2.4rem] font-semibold leading-[1.1] tracking-tight text-slate-900" style={{ "--d": "0.2s" } as React.CSSProperties}>Everything for work,<br /><span className="text-shimmer-dark">in one secure place.</span></h1>
+            <p className="auth-rise mt-4 max-w-md text-[16px] leading-relaxed text-slate-600" style={{ "--d": "0.3s" } as React.CSSProperties}>Sign in to manage your day at {name}: time off, payslips, requests and the people you work with.</p>
+            <ul className="mt-7 grid gap-3">
+              {POINTS.map(({ icon: Icon, title, text }, i) => (
+                <li key={title} className="auth-slide group flex items-start gap-4" style={{ "--d": `${0.4 + i * 0.12}s` } as React.CSSProperties}>
+                  <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white shadow-sm ring-1 ring-blue-100 transition-all duration-300 group-hover:scale-110" style={{ color: accent }}><Icon className="h-[18px] w-[18px]" aria-hidden /></span>
+                  <span><span className="block text-[15px] font-medium text-slate-900">{title}</span><span className="block text-sm text-slate-500">{text}</span></span>
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
 
-        <p className="relative text-xs text-white/45">© {new Date().getFullYear()} {name} · Authorised employees only</p>
+        <p className="relative text-xs text-slate-500">© {new Date().getFullYear()} {name} · Authorised employees only</p>
       </aside>
 
       <main className="relative flex items-center justify-center p-6 sm:p-10">
