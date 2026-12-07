@@ -44,7 +44,7 @@ function Carousel({ items }: { items: Data["announcements"] }) {
   const a = items[i % items.length]!;
   return (
     <Card className="relative overflow-hidden" onMouseEnter={() => setPause(true)} onMouseLeave={() => setPause(false)}>
-      <div className="bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-600 p-6 text-white sm:p-8">
+      <div className="p-6 text-white sm:p-8" style={{ background: "linear-gradient(135deg, var(--brand-strong), var(--brand) 55%, color-mix(in srgb, var(--brand) 55%, #c026d3))" }}>
         <div className="flex items-center gap-2 text-xs font-medium text-white/80">{a.pinned && <span className="inline-flex items-center gap-1 rounded-full bg-white/20 px-2 py-0.5"><Pin className="h-3 w-3" />Pinned</span>}<span>{timeAgo(a.publishAt)}</span></div>
         <h2 className="mt-3 max-w-2xl text-2xl font-semibold leading-snug tracking-tight sm:text-3xl">{a.title}</h2>
         <p className="mt-2 line-clamp-2 max-w-2xl text-sm text-white/85">{a.body}</p>

@@ -38,7 +38,7 @@ export function RouteProgress() {
 
   return (
     <div aria-hidden className="pointer-events-none fixed inset-x-0 top-0 z-[70] h-[3px]" style={{ opacity: show ? 1 : 0, transition: "opacity 0.25s" }}>
-      <div className="h-full rounded-r-full bg-gradient-to-r from-indigo-500 via-violet-500 to-fuchsia-500 shadow-[0_0_10px_var(--brand)]" style={{ width: `${w}%`, transition: w === 0 ? "none" : "width 0.25s ease-out" }} />
+      <div className="h-full rounded-r-full bg-[linear-gradient(90deg,var(--brand),color-mix(in_srgb,var(--brand)_55%,#c026d3))] shadow-[0_0_10px_var(--brand)]" style={{ width: `${w}%`, transition: w === 0 ? "none" : "width 0.25s ease-out" }} />
     </div>
   );
 }

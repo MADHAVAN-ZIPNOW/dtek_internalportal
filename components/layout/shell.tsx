@@ -20,9 +20,10 @@ type Notif = { id: string; title: string; body: string; href: string; read: bool
 
 export function Brand({ compact, name = "Nexora" }: { compact?: boolean; name?: string }) {
   return (
-    <Link href="/dashboard" className="flex items-center gap-2.5 px-1">
-      <span className="logo-shine flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-base font-bold text-white shadow-md transition-transform duration-300 hover:rotate-6 hover:scale-105">{name.slice(0, 1).toUpperCase()}</span>
-      {!compact && <span className="leading-tight"><span className="block text-[15px] font-semibold tracking-tight">{name}</span><span className="block text-[11px] text-muted">Employee Portal</span></span>}
+    <Link href="/dashboard" title={name} className="flex min-w-0 items-center gap-2.5 px-1">
+      <span className="logo-shine flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-base font-bold text-white shadow-md transition-transform duration-300 hover:rotate-6 hover:scale-105"
+        style={{ background: "linear-gradient(135deg, var(--brand), color-mix(in srgb, var(--brand) 65%, #000))" }}>{name.slice(0, 1).toUpperCase()}</span>
+      {!compact && <span className="min-w-0 leading-tight"><span className={cn("line-clamp-2 break-words font-semibold tracking-tight", name.length > 24 ? "text-[13px]" : "text-[15px]")}>{name}</span><span className="block text-[11px] text-muted">Employee Portal</span></span>}
     </Link>
   );
 }

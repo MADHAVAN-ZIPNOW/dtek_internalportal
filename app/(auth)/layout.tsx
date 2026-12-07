@@ -28,20 +28,22 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
       <aside className="relative hidden overflow-hidden bg-[#070b1c] text-white lg:flex lg:flex-col lg:justify-between lg:p-14">
         {/* soft colour glows and a faint grid, all in the company accent */}
         <div aria-hidden className="absolute inset-0" style={{ background: `radial-gradient(60% 50% at 15% 0%, ${accent}66 0%, transparent 70%), radial-gradient(55% 45% at 100% 100%, ${accent}40 0%, transparent 70%)` }} />
-        <div aria-hidden className="absolute inset-0 opacity-[0.07]" style={{ backgroundImage: "linear-gradient(#fff 1px, transparent 1px), linear-gradient(90deg, #fff 1px, transparent 1px)", backgroundSize: "48px 48px", maskImage: "radial-gradient(ellipse at 30% 30%, #000 20%, transparent 75%)", WebkitMaskImage: "radial-gradient(ellipse at 30% 30%, #000 20%, transparent 75%)" }} />
+        <div aria-hidden className="orb absolute -left-24 top-1/4 h-80 w-80 rounded-full blur-3xl" style={{ background: `${accent}55` }} />
+        <div aria-hidden className="orb orb-b absolute -right-20 bottom-10 h-96 w-96 rounded-full blur-3xl" style={{ background: `${accent}40` }} />
+        <div aria-hidden className="grid-pan absolute inset-0 opacity-[0.07]" style={{ backgroundImage: "linear-gradient(#fff 1px, transparent 1px), linear-gradient(90deg, #fff 1px, transparent 1px)", backgroundSize: "48px 48px", maskImage: "radial-gradient(ellipse at 30% 30%, #000 20%, transparent 75%)", WebkitMaskImage: "radial-gradient(ellipse at 30% 30%, #000 20%, transparent 75%)" }} />
 
-        <div className="relative flex items-center gap-3">
-          <span className="flex h-11 w-11 items-center justify-center rounded-xl text-lg font-bold shadow-lg ring-1 ring-white/20" style={{ background: `linear-gradient(135deg, ${accent}, ${accent}aa)` }}>{initial}</span>
-          <div className="leading-tight"><p className="text-lg font-semibold tracking-tight">{name}</p><p className="text-xs uppercase tracking-[0.18em] text-white/50">Employee Portal</p></div>
+        <div className="auth-rise relative flex items-center gap-3" style={{ "--d": "0s" } as React.CSSProperties}>
+          <span className="logo-shine flex h-11 w-11 items-center justify-center rounded-xl text-lg font-bold shadow-lg ring-1 ring-white/20" style={{ background: `linear-gradient(135deg, ${accent}, ${accent}aa)` }}>{initial}</span>
+          <div className="min-w-0 leading-tight"><p className="line-clamp-2 break-words text-lg font-semibold tracking-tight">{name}</p><p className="text-xs uppercase tracking-[0.18em] text-white/50">Employee Portal</p></div>
         </div>
 
         <div className="relative max-w-lg">
-          <h1 className="text-[2.6rem] font-semibold leading-[1.1] tracking-tight">Everything for work,<br /><span className="text-white/60">in one secure place.</span></h1>
-          <p className="mt-5 max-w-md text-[17px] leading-relaxed text-white/70">Sign in to manage your day at {name}: time off, payslips, requests and the people you work with.</p>
+          <h1 className="auth-rise text-[2.6rem] font-semibold leading-[1.1] tracking-tight" style={{ "--d": "0.1s" } as React.CSSProperties}>Everything for work,<br /><span className="text-shimmer">in one secure place.</span></h1>
+          <p className="auth-rise mt-5 max-w-md text-[17px] leading-relaxed text-white/70" style={{ "--d": "0.2s" } as React.CSSProperties}>Sign in to manage your day at {name}: time off, payslips, requests and the people you work with.</p>
           <ul className="mt-10 grid gap-5">
-            {POINTS.map(({ icon: Icon, title, text }) => (
-              <li key={title} className="flex items-start gap-4">
-                <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/[0.07] ring-1 ring-white/15 backdrop-blur"><Icon className="h-[18px] w-[18px] text-white/90" aria-hidden /></span>
+            {POINTS.map(({ icon: Icon, title, text }, i) => (
+              <li key={title} className="auth-slide group flex items-start gap-4" style={{ "--d": `${0.35 + i * 0.12}s` } as React.CSSProperties}>
+                <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/[0.07] ring-1 ring-white/15 backdrop-blur transition-all duration-300 group-hover:scale-110 group-hover:bg-white/15"><Icon className="h-[18px] w-[18px] text-white/90" aria-hidden /></span>
                 <span><span className="block text-[15px] font-medium">{title}</span><span className="block text-sm text-white/55">{text}</span></span>
               </li>
             ))}
@@ -53,7 +55,7 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
 
       <main className="relative flex items-center justify-center p-6 sm:p-10">
         <div aria-hidden className="absolute inset-x-0 top-0 h-48 lg:hidden" style={{ background: `linear-gradient(180deg, ${accent}22, transparent)` }} />
-        <div className="relative w-full max-w-[420px]">
+        <div className="auth-card relative w-full max-w-[420px]">
           <div className="mb-8 flex items-center gap-3 lg:hidden">
             <span className="flex h-10 w-10 items-center justify-center rounded-xl text-base font-bold text-white shadow-md" style={{ background: `linear-gradient(135deg, ${accent}, ${accent}aa)` }}>{initial}</span>
             <div className="leading-tight"><p className="font-semibold tracking-tight">{name}</p><p className="text-xs text-muted">Employee Portal</p></div>

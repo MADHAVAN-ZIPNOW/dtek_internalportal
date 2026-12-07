@@ -157,3 +157,18 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
   .card-lift, .card-lift:hover, a.rounded-2xl:hover { transform: none; }
   button.bg-brand::after { display: none; }
 }
+
+/* ---------- Sign-in page motion ---------- */
+@keyframes drift { 0%, 100% { transform: translate(0, 0) scale(1); } 50% { transform: translate(60px, -40px) scale(1.15); } }
+.orb { animation: drift 14s ease-in-out infinite; }
+.orb-b { animation-duration: 18s; animation-direction: reverse; }
+@keyframes grid-pan { to { background-position: 48px 48px; } }
+.grid-pan { animation: grid-pan 8s linear infinite; }
+.auth-rise { animation: rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) backwards; animation-delay: var(--d, 0s); }
+@keyframes slide-right { from { opacity: 0; transform: translateX(-24px); } to { opacity: 1; transform: none; } }
+.auth-slide { animation: slide-right 0.6s cubic-bezier(0.22, 1, 0.36, 1) backwards; animation-delay: var(--d, 0s); }
+@keyframes card-in { from { opacity: 0; transform: translateY(24px) scale(0.97); } to { opacity: 1; transform: none; } }
+.auth-card { animation: card-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.15s backwards; }
+@keyframes text-shimmer { to { background-position: -200% 0; } }
+.text-shimmer { background: linear-gradient(90deg, rgb(255 255 255 / 0.5) 20%, #fff 40%, rgb(255 255 255 / 0.5) 60%); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: text-shimmer 4s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .orb, .grid-pan, .auth-rise, .auth-slide, .auth-card, .text-shimmer { animation: none !important; } .text-shimmer { color: rgb(255 255 255 / 0.6); background: none; } }
