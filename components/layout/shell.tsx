@@ -14,13 +14,14 @@ import { Avatar, Badge } from "@/components/ui";
 import { useUser } from "@/components/providers";
 import { CommandPalette } from "@/components/layout/command-palette";
 import { PagedMain } from "@/components/layout/paged-main";
+import { RouteProgress } from "@/components/layout/route-progress";
 
 type Notif = { id: string; title: string; body: string; href: string; read: boolean; createdAt: string };
 
 export function Brand({ compact, name = "Nexora" }: { compact?: boolean; name?: string }) {
   return (
     <Link href="/dashboard" className="flex items-center gap-2.5 px-1">
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-base font-bold text-white shadow-md">{name.slice(0, 1).toUpperCase()}</span>
+      <span className="logo-shine flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-base font-bold text-white shadow-md transition-transform duration-300 hover:rotate-6 hover:scale-105">{name.slice(0, 1).toUpperCase()}</span>
       {!compact && <span className="leading-tight"><span className="block text-[15px] font-semibold tracking-tight">{name}</span><span className="block text-[11px] text-muted">Employee Portal</span></span>}
     </Link>
   );
@@ -55,8 +56,9 @@ function Sidebar({ collapsed, onNavigate, hidden = [] }: { collapsed: boolean; o
                   return (
                     <li key={i.href}>
                       <Link href={i.href} onClick={onNavigate} title={collapsed ? i.label : undefined} aria-current={active ? "page" : undefined}
-                        className={cn("group flex items-center gap-3 rounded-lg px-2.5 py-2 text-sm font-medium transition-colors", active ? "bg-brand-soft text-brand" : "text-muted hover:bg-surface2 hover:text-ink", collapsed && "justify-center")}>
-                        <i.icon className="h-[18px] w-[18px] shrink-0" aria-hidden />
+                        className={cn("nav-item group relative flex items-center gap-3 rounded-lg px-2.5 py-2 text-sm font-medium transition-all duration-200", active ? "bg-brand-soft text-brand" : "text-muted hover:bg-surface2 hover:text-ink", collapsed && "justify-center")}>
+                        {active && <span aria-hidden className="nav-bar absolute -left-3 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-brand" />}
+                        <i.icon className="h-[18px] w-[18px] shrink-0 transition-transform duration-200 group-hover:scale-110" aria-hidden />
                         {!collapsed && <span className="truncate">{i.label}</span>}
                       </Link>
                     </li>
@@ -86,8 +88,8 @@ function Notifications() {
   return (
     <div ref={ref} className="relative">
       <button onClick={() => setOpen(!open)} aria-label={`Notifications${data?.unread ? `, ${data.unread} unread` : ""}`} aria-expanded={open} className="relative rounded-lg p-2 text-muted hover:bg-surface2 hover:text-ink">
-        <Bell className="h-5 w-5" />
-        {!!data?.unread && <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-bad px-1 text-[10px] font-bold text-white">{data.unread > 9 ? "9+" : data.unread}</span>}
+        <Bell className={cn("h-5 w-5", !!data?.unread && "bell-ring")} />
+        {!!data?.unread && <span className="badge-pulse absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-bad px-1 text-[10px] font-bold text-white">{data.unread > 9 ? "9+" : data.unread}</span>}
       </button>
       {open && (
         <div className="pop absolute right-0 z-40 mt-2 w-[min(92vw,380px)] max-sm:fixed max-sm:inset-x-3 max-sm:top-[3.75rem] max-sm:w-auto overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl">
@@ -191,6 +193,7 @@ export function Shell({ children, brandName = "Nexora", hidden = [] }: { childre
     <div className="min-h-dvh">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[60] focus:rounded-lg focus:bg-brand focus:px-3 focus:py-2 focus:text-white">Skip to content</a>
       <IdleGuard />
+      <RouteProgress />
       <aside className={cn("fixed inset-y-0 left-0 z-30 hidden flex-col border-r border-line bg-surface transition-[width] duration-200 lg:flex", collapsed ? "w-[72px]" : "w-64")}>
         <div className={cn("flex h-16 items-center", collapsed ? "justify-center" : "px-4")}><Brand compact={collapsed} name={brandName} /></div>
         <Sidebar collapsed={collapsed} hidden={hidden} />

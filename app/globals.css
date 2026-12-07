@@ -92,3 +92,68 @@ nav, [role="dialog"] ul, [role="dialog"] > div { overscroll-behavior: contain; }
   .card-grid, main .grid { gap: 0.75rem; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .slide-in-left, .sheet-up { animation: none; } }
+
+/* ---------- Motion: page arrivals, hover life, small delights (all switched off for people who prefer reduced motion) ---------- */
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+/* fill is "backwards" only: once an animation ends nothing stays applied, so modals and fixed panels inside a page are never trapped */
+.page-enter > *, .page-enter > :only-child > * { animation: rise 0.45s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.page-enter > :only-child { animation: none; }
+.page-enter > *:nth-child(2), .page-enter > :only-child > *:nth-child(2) { animation-delay: 0.05s; }
+.page-enter > *:nth-child(3), .page-enter > :only-child > *:nth-child(3) { animation-delay: 0.10s; }
+.page-enter > *:nth-child(4), .page-enter > :only-child > *:nth-child(4) { animation-delay: 0.15s; }
+.page-enter > *:nth-child(5), .page-enter > :only-child > *:nth-child(5) { animation-delay: 0.20s; }
+.page-enter > *:nth-child(6), .page-enter > :only-child > *:nth-child(6) { animation-delay: 0.25s; }
+.page-enter > *:nth-child(n+7), .page-enter > :only-child > *:nth-child(n+7) { animation-delay: 0.30s; }
+/* grids of cards cascade in */
+.page-enter .grid > * { animation: rise 0.45s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.page-enter .grid > *:nth-child(2) { animation-delay: 0.06s; }
+.page-enter .grid > *:nth-child(3) { animation-delay: 0.12s; }
+.page-enter .grid > *:nth-child(4) { animation-delay: 0.18s; }
+.page-enter .grid > *:nth-child(5) { animation-delay: 0.24s; }
+.page-enter .grid > *:nth-child(n+6) { animation-delay: 0.30s; }
+/* table rows and list items slide in one by one */
+@keyframes row-in { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: none; } }
+tbody > tr { animation: row-in 0.35s ease-out backwards; }
+tbody > tr:nth-child(2) { animation-delay: 0.03s; } tbody > tr:nth-child(3) { animation-delay: 0.06s; } tbody > tr:nth-child(4) { animation-delay: 0.09s; }
+tbody > tr:nth-child(5) { animation-delay: 0.12s; } tbody > tr:nth-child(6) { animation-delay: 0.15s; } tbody > tr:nth-child(7) { animation-delay: 0.18s; }
+tbody > tr:nth-child(8) { animation-delay: 0.21s; } tbody > tr:nth-child(n+9) { animation-delay: 0.24s; }
+[role="tabpanel"] { animation: rise 0.3s ease-out; }
+
+.fade-in { animation: fade-in 0.2s ease-out; }
+.nav-bar { transform-origin: left; animation: nav-bar 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
+@keyframes nav-bar { from { transform: translateY(-50%) scaleY(0); opacity: 0; } to { transform: translateY(-50%) scaleY(1); opacity: 1; } }
+
+/* cards that lift towards you */
+.card-lift { transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s, border-color 0.25s; }
+.card-lift:hover { transform: translateY(-3px); border-color: color-mix(in srgb, var(--brand) 35%, var(--line)); box-shadow: 0 10px 30px color-mix(in srgb, var(--brand) 16%, transparent); }
+a.rounded-2xl, a[class*="rounded-xl"][class*="border"] { transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s, border-color 0.25s; }
+a.rounded-2xl:hover, a[class*="rounded-xl"][class*="border"]:hover { transform: translateY(-2px); box-shadow: 0 8px 24px color-mix(in srgb, var(--brand) 14%, transparent); }
+
+/* primary buttons: a soft light sweeps across on hover */
+button.bg-brand { position: relative; overflow: hidden; }
+button.bg-brand::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, rgb(255 255 255 / 0.28) 50%, transparent 70%); transform: translateX(-120%); transition: transform 0.6s ease; pointer-events: none; }
+button.bg-brand:hover:not(:disabled)::after { transform: translateX(120%); }
+
+/* brand mark gleam, unread bell, pulsing unread badge, floating empty-state icon */
+.logo-shine { position: relative; overflow: hidden; }
+.logo-shine::after { content: ""; position: absolute; inset: 0; background: linear-gradient(120deg, transparent 35%, rgb(255 255 255 / 0.45) 50%, transparent 65%); transform: translateX(-130%); animation: gleam 5s ease-in-out 1.5s infinite; }
+@keyframes gleam { 0%, 60% { transform: translateX(-130%); } 100% { transform: translateX(130%); } }
+@keyframes ring { 0%, 100% { transform: rotate(0); } 10%, 30%, 50% { transform: rotate(14deg); } 20%, 40% { transform: rotate(-14deg); } 60% { transform: rotate(0); } }
+.bell-ring { transform-origin: 50% 0; animation: ring 2.4s ease-in-out 1s 2; }
+@keyframes badge-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--bad) 60%, transparent); } 70%, 100% { box-shadow: 0 0 0 7px transparent; } }
+.badge-pulse { animation: badge-pulse 2s ease-out infinite; }
+@keyframes float-soft { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+.float-soft { animation: float-soft 3.2s ease-in-out infinite; }
+
+/* a quiet brand glow behind the page so it never feels flat */
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(60rem 30rem at 85% -10%, color-mix(in srgb, var(--brand) 9%, transparent), transparent 60%), radial-gradient(40rem 26rem at -5% 105%, color-mix(in srgb, var(--brand) 6%, transparent), transparent 60%); }
+
+/* dropdowns and the main menu get a smoother entrance */
+.pop { animation-duration: 0.22s; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); transform-origin: top right; }
+
+@media (prefers-reduced-motion: reduce) {
+  .page-enter > *, .page-enter > :only-child > *, .page-enter .grid > *, tbody > tr, [role="tabpanel"], .fade-in, .nav-bar, .logo-shine::after, .bell-ring, .badge-pulse, .float-soft { animation: none !important; }
+  .card-lift, .card-lift:hover, a.rounded-2xl:hover { transform: none; }
+  button.bg-brand::after { display: none; }
+}

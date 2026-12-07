@@ -3,6 +3,7 @@ import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
 import { X, Inbox, Loader2, ChevronLeft, ChevronRight } from "lucide-react";
 import { cn, initials, avatarHue } from "@/lib/utils";
+import { CountUp } from "@/components/ui/count-up";
 
 /* ---------- Button ---------- */
 const button = cva(
@@ -90,7 +91,7 @@ export const Skeleton = ({ className }: { className?: string }) => <div classNam
 export function EmptyState({ title, text, action, icon }: { title: string; text?: string; action?: React.ReactNode; icon?: React.ReactNode }) {
   return (
     <div className="flex flex-col items-center justify-center gap-2 px-6 py-14 text-center">
-      <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-soft text-brand">{icon ?? <Inbox className="h-6 w-6" />}</div>
+      <div className="float-soft flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-soft text-brand">{icon ?? <Inbox className="h-6 w-6" />}</div>
       <p className="text-sm font-semibold text-ink">{title}</p>
       {text && <p className="max-w-sm text-sm text-muted">{text}</p>}
       {action && <div className="mt-2">{action}</div>}
@@ -116,7 +117,7 @@ export function Modal({ open, onClose, title, children, footer, wide }: { open: 
   useEscape(onClose, open);
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 backdrop-blur-sm sm:items-center sm:p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="fade-in fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 backdrop-blur-sm sm:items-center sm:p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div role="dialog" aria-modal="true" aria-label={title} className={cn("pop flex max-h-[90dvh] w-full flex-col rounded-t-2xl border border-line bg-surface shadow-2xl sm:rounded-2xl", wide ? "max-w-2xl" : "max-w-lg")}>
         <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3.5 sm:px-5 sm:py-4">
           <h2 className="text-base font-semibold">{title}</h2>
@@ -132,7 +133,7 @@ export function Drawer({ open, onClose, title, children, footer }: { open: boole
   useEscape(onClose, open);
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="fade-in fixed inset-0 z-50 bg-black/40 backdrop-blur-sm" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <aside role="dialog" aria-modal="true" aria-label={title} className="slide-in absolute right-0 top-0 flex h-full w-full max-w-xl flex-col border-l border-line bg-surface shadow-2xl">
         <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3.5 sm:px-5 sm:py-4">
           <h2 className="text-base font-semibold">{title}</h2>
@@ -200,12 +201,12 @@ export function PageHeader({ title, subtitle, actions, crumbs }: { title: string
 }
 export function Stat({ label, value, hint, icon, tone = "brand" }: { label: string; value: React.ReactNode; hint?: string; icon?: React.ReactNode; tone?: Tone }) {
   return (
-    <Card className="p-5">
+    <Card className="card-lift p-5">
       <div className="flex items-center justify-between">
         <p className="text-sm text-muted">{label}</p>
         {icon && <span className={cn("flex h-9 w-9 items-center justify-center rounded-xl", tones[tone])}>{icon}</span>}
       </div>
-      <p className="mt-2 text-3xl font-semibold tracking-tight">{value}</p>
+      <p className="mt-2 text-3xl font-semibold tracking-tight"><CountUp value={value} /></p>
       {hint && <p className="mt-1 text-xs text-muted">{hint}</p>}
     </Card>
   );
