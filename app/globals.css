@@ -174,7 +174,38 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
 @media (prefers-reduced-motion: reduce) { .orb, .grid-pan, .auth-rise, .auth-slide, .auth-card, .text-shimmer { animation: none !important; } .text-shimmer { color: rgb(255 255 255 / 0.6); background: none; } }
 @keyframes particle-up { 0% { transform: translateY(0) scale(0.6); opacity: 0; } 15% { opacity: 0.7; } 100% { transform: translateY(-105vh) scale(1.2); opacity: 0; } }
 .particle { opacity: 0; box-shadow: 0 0 10px 2px rgb(255 255 255 / 0.5); animation: particle-up var(--dur, 12s) linear infinite; animation-delay: var(--del, 0s); }
-/* four cards share a 12 s loop: each one slides in, floats, then fades out as the next arrives */
-@keyframes notif-loop { 0% { opacity: 0; transform: translate(40px, 18px) scale(0.92); } 6%, 22% { opacity: 1; transform: translate(0, 0) scale(1); } 27% { opacity: 0; transform: translate(-30px, -22px) scale(0.96); } 100% { opacity: 0; transform: translate(-30px, -22px); } }
-.notif-card { opacity: 0; animation: notif-loop 12s cubic-bezier(0.22, 1, 0.36, 1) infinite; animation-delay: calc(var(--i) * 3s); box-shadow: 0 10px 40px -10px var(--tone); }
-@media (prefers-reduced-motion: reduce) { .particle, .notif-card { animation: none !important; } .notif-card:first-child { opacity: 1; } }
+
+
+/* sign-in illustration */
+.il-orbit, .il-glow, .il-float, .il-tick, .il-line, .il-pill, .il-bell, .il-ping, .il-head, .il-blink, .il-bar, .il-type, .il-steam, .il-plant, .il-twinkle { transform-box: fill-box; }
+@keyframes il-spin { to { transform: rotate(360deg); } }
+.il-orbit { transform-origin: center; animation: il-spin 60s linear infinite; }
+@keyframes il-glow { 0%, 100% { opacity: 0.6; transform: scaleX(0.9); } 50% { opacity: 1; transform: scaleX(1.05); } }
+.il-glow { transform-origin: center; animation: il-glow 4s ease-in-out infinite; }
+@keyframes il-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
+.il-float { animation: il-float 5s ease-in-out infinite; }
+@keyframes il-draw { 0%, 15% { stroke-dashoffset: 1; } 45%, 85% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: 1; } }
+.il-tick { stroke-dasharray: 1; animation: il-draw 4s ease-in-out infinite; }
+@keyframes il-line { 0%, 100% { transform: scaleX(0.35); opacity: 0.5; } 50% { transform: scaleX(1); opacity: 1; } }
+.il-line { transform-origin: left; animation: il-line 3s ease-in-out infinite; }
+@keyframes il-pill { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+.il-pill { transform-origin: left; animation: il-pill 2s ease-in-out infinite; }
+@keyframes il-ring { 0%, 55%, 100% { transform: rotate(0); } 62% { transform: rotate(16deg); } 70% { transform: rotate(-14deg); } 78% { transform: rotate(10deg); } 86% { transform: rotate(-6deg); } }
+.il-bell { transform-origin: 50% 0; animation: il-ring 3.5s ease-in-out infinite; }
+@keyframes il-ping { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.5); opacity: 0.55; } }
+.il-ping { transform-origin: center; animation: il-ping 1.6s ease-in-out infinite; }
+@keyframes il-nod { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(2px) rotate(-1.5deg); } }
+.il-head { transform-origin: 50% 100%; animation: il-nod 3s ease-in-out infinite; }
+@keyframes il-blink { 0%, 92%, 100% { transform: scaleY(1); } 96% { transform: scaleY(0.1); } }
+.il-blink { transform-origin: center; animation: il-blink 4s infinite; }
+@keyframes il-bar { 0%, 100% { transform: scaleY(0.45); } 50% { transform: scaleY(1); } }
+.il-bar { transform-origin: bottom; animation: il-bar 2.4s ease-in-out infinite; }
+@keyframes il-type { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+.il-type { animation: il-type 0.36s ease-in-out infinite; }
+@keyframes il-steam { 0% { transform: translateY(6px); opacity: 0; } 40% { opacity: 0.8; } 100% { transform: translateY(-14px); opacity: 0; } }
+.il-steam { animation: il-steam 2.4s ease-out infinite; }
+@keyframes il-sway { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+.il-plant { transform-origin: 50% 100%; animation: il-sway 4s ease-in-out infinite; }
+@keyframes il-twinkle { 0%, 100% { transform: scale(0.3); opacity: 0.2; } 50% { transform: scale(1); opacity: 1; } }
+.il-twinkle { transform-origin: center; animation: il-twinkle 2.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { [class^="il-"], [class*=" il-"] { animation: none !important; } .il-tick { stroke-dashoffset: 0; } }
