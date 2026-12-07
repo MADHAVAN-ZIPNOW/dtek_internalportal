@@ -1,4 +1,4 @@
-import { CalendarCheck, FileText, LifeBuoy, Lock, Users } from "lucide-react";
+import { CalendarCheck, CheckCircle2, FileText, LifeBuoy, Lock, PartyPopper, Receipt, Users } from "lucide-react";
 import { db } from "@/lib/db";
 
 /** Company name and accent colour come from Admin → System settings, so this page always carries your own branding. */
@@ -12,6 +12,14 @@ async function brand() {
     return { name: "Employee Portal", accent: "#4f46e5" };
   }
 }
+
+/** Live-looking cards that float, appear and fade in a loop on the sign-in panel (pure CSS, no image or GIF file to download). */
+const CARDS = [
+  { icon: CheckCircle2, title: "Leave approved", text: "Your manager approved 2 days", tone: "#34d399" },
+  { icon: Receipt, title: "Payslip ready", text: "This month's payslip is available", tone: "#fbbf24" },
+  { icon: LifeBuoy, title: "Ticket resolved", text: "IT fixed your VPN access", tone: "#60a5fa" },
+  { icon: PartyPopper, title: "Team event Friday", text: "Lunch together at 1 pm", tone: "#f472b6" },
+];
 
 const POINTS = [
   { icon: CalendarCheck, title: "Leave, attendance and approvals", text: "Apply in seconds and follow every request to a decision." },
@@ -31,6 +39,22 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
         <div aria-hidden className="orb absolute -left-24 top-1/4 h-80 w-80 rounded-full blur-3xl" style={{ background: `${accent}55` }} />
         <div aria-hidden className="orb orb-b absolute -right-20 bottom-10 h-96 w-96 rounded-full blur-3xl" style={{ background: `${accent}40` }} />
         <div aria-hidden className="grid-pan absolute inset-0 opacity-[0.07]" style={{ backgroundImage: "linear-gradient(#fff 1px, transparent 1px), linear-gradient(90deg, #fff 1px, transparent 1px)", backgroundSize: "48px 48px", maskImage: "radial-gradient(ellipse at 30% 30%, #000 20%, transparent 75%)", WebkitMaskImage: "radial-gradient(ellipse at 30% 30%, #000 20%, transparent 75%)" }} />
+
+        {/* rising glowing particles */}
+        <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
+          {Array.from({ length: 16 }, (_, i) => (
+            <span key={i} className="particle absolute bottom-0 rounded-full bg-white" style={{ left: `${(i * 37 + 8) % 100}%`, width: 3 + (i % 4) * 2, height: 3 + (i % 4) * 2, "--dur": `${9 + (i % 5) * 2.5}s`, "--del": `${-(i * 1.7)}s` } as React.CSSProperties} />
+          ))}
+        </div>
+        {/* floating notification cards (wide screens) */}
+        <div aria-hidden className="pointer-events-none absolute right-10 top-1/2 hidden w-64 -translate-y-1/2 min-[1500px]:block">
+          {CARDS.map(({ icon: Icon, title, text, tone }, i) => (
+            <div key={title} className="notif-card absolute inset-x-0 flex items-center gap-3 rounded-2xl bg-white/10 p-3.5 ring-1 ring-white/20 backdrop-blur-md" style={{ "--i": i, "--tone": tone } as React.CSSProperties}>
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl" style={{ background: `${tone}30`, color: tone }}><Icon className="h-5 w-5" /></span>
+              <span className="min-w-0"><span className="block text-sm font-semibold text-white">{title}</span><span className="block truncate text-xs text-white/60">{text}</span></span>
+            </div>
+          ))}
+        </div>
 
         <div className="auth-rise relative flex items-center gap-3" style={{ "--d": "0s" } as React.CSSProperties}>
           <span className="logo-shine flex h-11 w-11 items-center justify-center rounded-xl text-lg font-bold shadow-lg ring-1 ring-white/20" style={{ background: `linear-gradient(135deg, ${accent}, ${accent}aa)` }}>{initial}</span>

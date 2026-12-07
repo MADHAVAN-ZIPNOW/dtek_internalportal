@@ -172,3 +172,9 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
 @keyframes text-shimmer { to { background-position: -200% 0; } }
 .text-shimmer { background: linear-gradient(90deg, rgb(255 255 255 / 0.5) 20%, #fff 40%, rgb(255 255 255 / 0.5) 60%); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: text-shimmer 4s linear infinite; }
 @media (prefers-reduced-motion: reduce) { .orb, .grid-pan, .auth-rise, .auth-slide, .auth-card, .text-shimmer { animation: none !important; } .text-shimmer { color: rgb(255 255 255 / 0.6); background: none; } }
+@keyframes particle-up { 0% { transform: translateY(0) scale(0.6); opacity: 0; } 15% { opacity: 0.7; } 100% { transform: translateY(-105vh) scale(1.2); opacity: 0; } }
+.particle { opacity: 0; box-shadow: 0 0 10px 2px rgb(255 255 255 / 0.5); animation: particle-up var(--dur, 12s) linear infinite; animation-delay: var(--del, 0s); }
+/* four cards share a 12 s loop: each one slides in, floats, then fades out as the next arrives */
+@keyframes notif-loop { 0% { opacity: 0; transform: translate(40px, 18px) scale(0.92); } 6%, 22% { opacity: 1; transform: translate(0, 0) scale(1); } 27% { opacity: 0; transform: translate(-30px, -22px) scale(0.96); } 100% { opacity: 0; transform: translate(-30px, -22px); } }
+.notif-card { opacity: 0; animation: notif-loop 12s cubic-bezier(0.22, 1, 0.36, 1) infinite; animation-delay: calc(var(--i) * 3s); box-shadow: 0 10px 40px -10px var(--tone); }
+@media (prefers-reduced-motion: reduce) { .particle, .notif-card { animation: none !important; } .notif-card:first-child { opacity: 1; } }
