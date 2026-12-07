@@ -71,7 +71,7 @@ function Skeletons() {
 }
 
 export function Dashboard() {
-  const { data, error, refetch, isLoading } = useQuery({ queryKey: ["dashboard"], queryFn: () => api.get<Data>("/api/dashboard") });
+  const { data, error, refetch, isLoading } = useQuery({ queryKey: ["dashboard"], queryFn: () => api.get<Data>("/api/dashboard"), refetchOnMount: "always" });
   if (isLoading) return <Skeletons />;
   if (error || !data) return <ErrorState message={error instanceof Error ? error.message : "Could not load your dashboard."} onRetry={() => refetch()} />;
   const first = data.me.name.split(" ")[0];

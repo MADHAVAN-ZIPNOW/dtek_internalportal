@@ -1,15 +1,17 @@
 import { today as attendanceToday } from "./attendance";
 import { db } from "@/lib/db";
 import { can, type RoleKey } from "@/lib/rbac";
-import { startOfDay } from "@/lib/utils";
+import { fromKey, todayKey } from "@/features/leave/dates";
 import { reportIds } from "@/lib/api";
 
 /** Everything the signed-in person's dashboard shows, in one round trip. Only their own data (plus their team's pending approvals for managers). */
 export async function dashboardFor(userId: string, roles: RoleKey[]) {
   const now = new Date();
-  const today = startOfDay(now);
-  const year = now.getFullYear();
-  const monthStart = new Date(year, now.getMonth(), 1);
+  // attendance rows are saved under the Indian-time date (see attendance.ts), so "today" and "this month" must use the same date, not the server's local midnight
+  const key = todayKey(now);
+  const today = fromKey(key);
+  const year = Number(key.slice(0, 4));
+  const monthStart = fromKey(`${key.slice(0, 8)}01`);
   const isManager = can(roles, "approvals.decide");
   const team = isManager ? await reportIds(userId) : [];
 

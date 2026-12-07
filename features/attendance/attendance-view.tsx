@@ -35,7 +35,7 @@ function ClockCard() {
   const q = useQuery({ queryKey: ["att-today"], queryFn: () => api.get<Today>("/api/attendance/today"), refetchInterval: 60_000 });
   const [now, setNow] = React.useState<Date | null>(null);
   React.useEffect(() => { setNow(new Date()); const i = setInterval(() => setNow(new Date()), 1000); return () => clearInterval(i); }, []);
-  const done = () => { for (const k of ["att-today", "att-month", "team"]) qc.invalidateQueries({ queryKey: [k] }); };
+  const done = () => { for (const k of ["att-today", "att-month", "team", "dashboard"]) qc.invalidateQueries({ queryKey: [k] }); };
   const inM = useMutation({ mutationFn: (wfh: boolean) => api.post("/api/attendance/check-in", { wfh }), onSuccess: () => { toast.success("Checked in. Have a productive day!"); done(); }, onError: (e) => toast.error(errMsg(e)) });
   const outM = useMutation({ mutationFn: () => api.post("/api/attendance/check-out"), onSuccess: () => { toast.success("Checked out. See you tomorrow!"); done(); }, onError: (e) => toast.error(errMsg(e)) });
   const t = q.data;
