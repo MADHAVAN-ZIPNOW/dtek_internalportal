@@ -25,7 +25,7 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
   const initial = name.slice(0, 1).toUpperCase();
   return (
     <div className="grid min-h-screen bg-bg lg:grid-cols-[1.1fr_1fr]" style={{ "--brand": accent, "--brand-strong": accent } as React.CSSProperties}>
-      <aside className="relative hidden overflow-hidden text-slate-800 lg:flex lg:flex-col lg:justify-between lg:p-12" style={{ background: "linear-gradient(160deg, #e8f1ff 0%, #f7faff 55%, #e3eeff 100%)" }}>
+      <aside className="relative hidden overflow-hidden text-slate-800 lg:flex lg:flex-col lg:justify-between lg:gap-6 lg:p-12" style={{ background: "linear-gradient(160deg, #e8f1ff 0%, #f7faff 55%, #e3eeff 100%)" }}>
         {/* soft drifting colour and rising specks, in the company accent */}
         <div aria-hidden className="orb absolute -left-24 top-1/4 h-80 w-80 rounded-full blur-3xl" style={{ background: `${accent}26` }} />
         <div aria-hidden className="orb orb-b absolute -right-20 bottom-10 h-96 w-96 rounded-full blur-3xl" style={{ background: "#3b82f633" }} />
@@ -33,12 +33,6 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
           {Array.from({ length: 14 }, (_, i) => (
             <span key={i} className="particle particle-light absolute bottom-0 rounded-full" style={{ left: `${(i * 37 + 8) % 100}%`, width: 4 + (i % 4) * 2, height: 4 + (i % 4) * 2, "--dur": `${9 + (i % 5) * 2.5}s`, "--del": `${-(i * 1.7)}s` } as React.CSSProperties} />
           ))}
-        </div>
-
-        {/* wide screens: the banner fills the free space on the right and slowly pans across the picture */}
-        <div aria-hidden className="banner-side auth-rise overflow-hidden rounded-3xl shadow-[0_24px_60px_-20px_rgba(37,99,235,0.5)] ring-1 ring-blue-200/70" style={{ "--d": "0.3s" } as React.CSSProperties}>
-          <div className="banner-side-img" />
-          <div className="banner-sweep" />
         </div>
 
         <div className="auth-rise relative flex items-center gap-3" style={{ "--d": "0s" } as React.CSSProperties}>
@@ -58,7 +52,7 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
           <div className="max-w-lg">
             <h1 className="auth-rise text-[2.4rem] font-semibold leading-[1.1] tracking-tight text-slate-900" style={{ "--d": "0.2s" } as React.CSSProperties}>Everything for work,<br /><span className="text-shimmer-dark">in one secure place.</span></h1>
             <p className="auth-rise mt-4 max-w-md text-[16px] leading-relaxed text-slate-600" style={{ "--d": "0.3s" } as React.CSSProperties}>Sign in to manage your day at {name}: time off, payslips, requests and the people you work with.</p>
-            <ul className="mt-7 grid gap-3">
+            <ul className="auth-points mt-7 grid gap-3">
               {POINTS.map(({ icon: Icon, title, text }, i) => (
                 <li key={title} className="auth-slide group flex items-start gap-4" style={{ "--d": `${0.4 + i * 0.12}s` } as React.CSSProperties}>
                   <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white shadow-sm ring-1 ring-blue-100 transition-all duration-300 group-hover:scale-110" style={{ color: accent }}><Icon className="h-[18px] w-[18px]" aria-hidden /></span>

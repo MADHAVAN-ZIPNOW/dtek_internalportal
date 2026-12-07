@@ -179,8 +179,8 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
 /* sign-in banner (public/auth/banner.webp, 4:1): three stacked copies of the same picture. The base stands still; the left copy (robots) and the right copy
    (rocket and reading robot) are masked to their half and float on their own, so the picture looks alive without a GIF file. */
 .banner-wrap { position: relative; aspect-ratio: 4 / 1; }
-.banner-top { display: none; }
-@media (min-height: 800px) and (max-width: 1799px) { .banner-top { display: block; } }
+/* on short screens the feature list steps aside so the whole banner always fits */
+@media (max-height: 760px) { .auth-points { display: none; } }
 .banner-layer { position: absolute; inset: 0; background: url(/auth/banner.webp) center / cover no-repeat; }
 .banner-left { -webkit-mask-image: linear-gradient(90deg, #000 0 41.3%, transparent 42.4%); mask-image: linear-gradient(90deg, #000 0 41.3%, transparent 42.4%); animation: banner-bob-a 4.5s ease-in-out infinite; }
 .banner-right { -webkit-mask-image: linear-gradient(90deg, transparent 68%, #000 70.5% 100%); mask-image: linear-gradient(90deg, transparent 68%, #000 70.5% 100%); animation: banner-bob-b 5.5s ease-in-out infinite; }
@@ -192,10 +192,4 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
 @keyframes banner-sweep { 0%, 55% { transform: translateX(-120%); } 100% { transform: translateX(120%); } }
 .particle-light { background: var(--brand); box-shadow: 0 0 10px 2px color-mix(in srgb, var(--brand) 45%, transparent); }
 .text-shimmer-dark { background: linear-gradient(90deg, #64748b 20%, var(--brand) 40%, #64748b 60%); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: text-shimmer 4s linear infinite; }
-/* right-hand banner card on wide screens: fills the free space beside the text and pans across the picture (robots, then the title, then the rocket) */
-.banner-side { display: none; position: absolute; right: 3rem; top: 50%; width: clamp(280px, calc(52.4vw - 590px), 560px); aspect-ratio: 5 / 4; margin-top: calc(clamp(280px, calc(52.4vw - 590px), 560px) * -0.4); }
-@media (min-width: 1800px) { .banner-side { display: block; animation: side-float 6s ease-in-out infinite; } }
-@keyframes side-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
-.banner-side-img { position: absolute; inset: 0; background: url(/auth/banner.webp) 27% 50% / auto 100% no-repeat; animation: side-pan 26s ease-in-out infinite; }
-@keyframes side-pan { 0%, 16% { background-position: 27% 50%; } 30%, 46% { background-position: 57% 50%; } 60%, 76% { background-position: 89% 50%; } 90%, 100% { background-position: 27% 50%; } }
-@media (prefers-reduced-motion: reduce) { .banner-layer, .banner-sweep, .banner-side, .banner-side-img, .text-shimmer-dark { animation: none !important; } .banner-left, .banner-right { display: none; } .text-shimmer-dark { color: #64748b; background: none; } }
+@media (prefers-reduced-motion: reduce) { .banner-layer, .banner-sweep, .text-shimmer-dark { animation: none !important; } .banner-left, .banner-right { display: none; } .text-shimmer-dark { color: #64748b; background: none; } }
